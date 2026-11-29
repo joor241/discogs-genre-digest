@@ -670,7 +670,7 @@ it off by hand.
 **On the digest page, everything is preloaded.** Rather than one track ahead,
 every YouTube video on the page gets a hidden, muted player of its own that
 starts it and pauses right there, and every MP3 gets its own `<audio>` that
-downloads it -- top to bottom, three at a time, so a press anywhere on the
+downloads it -- top to bottom, three at a time (six on a computer), so a press anywhere on the
 page plays from what is already loaded. A counter next to Likes/Settings
 shows how far it has got (`Preloading 42% · 30/71`), with a thin line along
 the top of the window while it runs. Measured on the 24 Oct page (69 videos,
@@ -691,7 +691,8 @@ then reads `Preloading 18/36 nearby`. A row outside that window, such as one
 far down the page, is fetched as soon as the mouse rests on it, the same as
 the one-ahead player. Measured on the 29 Oct page: Chrome stays flat at
 ~1.9GB, and 40 "next" presses in a row all played from a preloaded player.
-`?pool=N` sets the number of players by hand.
+`?pool=N` sets the number of players by hand, `?parallel=N` how many start at
+once.
 
 **Preloaded where you start.** Each preloaded video waits, muted and paused,
 where you usually start a track. The page remembers in your browser where you
@@ -705,13 +706,28 @@ that mode (417ms instead of 285ms), which is why it only switches on when
 most of your presses are along the bar. The console shows where a player
 waited, e.g. `preloaded, held at 1:37`.
 
-Some videos, mostly
-official/label uploads, take 6-20s to start in any YouTube player: YouTube
-keeps them black at "unstarted" before it plays them (measured in a bare
-player on this site, in a signed-in Chrome with no ad blocker). Nothing on the
-page can shorten that. What it does is avoid starting that wait over: a press
+**Why some tracks take seconds to start: ads.** Many of these videos have an
+ad in front of them (label uploads, and uploads claimed through Content ID),
+and YouTube does not start the video until that is dealt with. Without an ad
+blocker the ad simply plays first in the hidden player: 15-25s, muted and
+invisible while preloading (made visible, it read "Sponsored · 0:15"). With
+uBlock Origin Lite the ad is blocked and YouTube instead holds the video at
+"buffering" for about 5s per blocked ad (5, 10 or 20s). Roughly half the
+videos on the 22 Nov page did this. Two things keep it out of your way. The
+players load from youtube-nocookie.com, YouTube's privacy-enhanced embed,
+which about halved that wait in Chrome with uBlock Origin Lite (14 tracks
+loaded both ways: 83s in total against 149s; `?yt=www` goes back to the
+ordinary host). And a computer preloads six at a time instead of three, so
+the wait mostly happens before you press: on the 22 Nov page the 24 nearest
+were ready after ~22s instead of ~38s, and a track pressed 2s after opening
+the page played after 3.7s instead of 21s. YouTube serves no ads to a page
+on localhost, so measure this on the real site. The page also avoids starting
+that wait over: a press
 uses a preloaded player even while it is still waiting, since it has a head
-start, and nothing reloads a video YouTube is holding back. Once the page has been on screen, it keeps preloading while
+start, and nothing reloads a video YouTube is holding back. Now and then
+YouTube refuses to start a muted preload right after its ad wait; that one
+track then loads when you press it, and the rest keep preloading (this used
+to switch preloading off for the rest of the visit). Once the page has been on screen, it keeps preloading while
 the tab is in the background, so listening top to bottom in another tab stays
 quick past the first dozen tracks. A dead video reached by next or
 auto-advance is skipped rather than stopping playback.

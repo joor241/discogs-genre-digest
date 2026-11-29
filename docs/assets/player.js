@@ -23,6 +23,19 @@
   // the player then behaves exactly like the single-player one it replaced.
   var FETCH_AHEAD = !/[?&]ahead=0/.test(location.search) &&
     !(navigator.connection && navigator.connection.saveData);
+  // youtube-nocookie.com is YouTube's own privacy-enhanced embed: the same
+  // player and API, without your YouTube cookies. What that changes here is
+  // the ads. Many of these videos have one in front (label uploads and
+  // Content ID claims), and a press waits for it: without an ad blocker it
+  // plays first, invisible in the hidden player (15-25s, "Sponsored" when
+  // made visible); with uBlock Origin Lite YouTube instead holds the video
+  // at "buffering" for ~5s per blocked ad. Measured 2026-11-22 in Chrome
+  // with uBlock Origin Lite, fresh tracks to first sound: median 9.5s here
+  // with cookies against 1.3s without (15 tracks each), and 149s against
+  // 83s in total for 14 tracks loaded both ways. ?yt=www goes back to the
+  // ordinary host.
+  var YT_HOST = /[?&]yt=www/.test(location.search)
+    ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
   // Preloading everything (see "preloading everything") is for the digest
   // page, which ships the element that shows its progress. likes.html does
   // not, and keeps fetching one track ahead.
@@ -158,6 +171,7 @@
 
   function buildYt(host, onReady) {
     return new YT.Player(host, {
+      host: YT_HOST,
       height: '113', width: '200',
       playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, modestbranding: 1 },
       events: {
@@ -197,7 +211,7 @@
     if (entry && ev.data === 1 && ytVideoId(ev.target) && ytVideoId(ev.target) !== entry.key) {
       return;
     }
-    if (entry && ev.data === 1) { entry.held = true; poolSettle(entry, 'loaded'); }
+    if (entry && ev.data === 1) { entry.held = true; ytPoolWorked = true; poolSettle(entry, 'loaded'); }
     if (ev.target !== ytPlayer) {
       if (entry) {
         if (ev.data === 1) { try { ev.target.pauseVideo(); } catch (err) {} }
@@ -425,12 +439,13 @@
         pendingSeekFraction = fraction > 0.01 && start === 0 ? fraction : null;
         swapPending = false; nearEndDone = false;
         // A pooled player still on its way is used too: it has a head start.
-        // YouTube holds some videos back before it starts them -- mostly
-        // official/label uploads, 6-20s of black at state -1, measured in a
-        // bare player on this site in a signed-in Chrome with no ad blocker,
-        // and the same in any player. Loading such a track again from cold,
-        // as this briefly did, starts that wait over from zero (17-18s in
-        // the console log, against a few for the ones that kept going).
+        // YouTube holds some videos back before it starts them: the ones
+        // with an ad in front (see YT_HOST). Without an ad blocker that is
+        // the ad itself, 15-25s at state -1 in a hidden player; with uBlock
+        // Origin Lite it is ~5s at state 3 per blocked ad (5, 10, 20s).
+        // Loading such a track again from cold, as this briefly did, starts
+        // that wait over from zero (17-18s in the console log, against a
+        // few for the ones that kept going).
         var pooled = poolPlayerFor(videoId);
         var swap = !pooled && ytSpareUp && spareVideoId === videoId;
         if (swap && !spareHeld && Date.now() - spareAt > 1000) {
@@ -654,9 +669,17 @@
   // before. Further than that, the spare takes the row the mouse is aiming
   // at, so a press far down the page is still fetched ahead.
   //
-  // ?pool=N sets the number of players by hand; ?ahead=0 or the browser's
-  // data saver turn all of it off, back to one track ahead.
-  var POOL_PARALLEL = 3;      // YouTube players being set up at once
+  // ?pool=N sets the number of players by hand, ?parallel=N how many start
+  // at once; ?ahead=0 or the browser's data saver turn all of it off, back
+  // to one track ahead.
+  //
+  // YouTube players being set up at once. A phone keeps three. A computer
+  // (mouse or trackpad) starts six: what a player mostly waits for is the
+  // ad in front of its video (see YT_HOST), which costs no bandwidth, and
+  // three at a time took ~35s to have the 24 nearest ready on 2026-11-22.
+  var DESKTOP = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+  var parallelArg = /[?&]parallel=(\d+)/.exec(location.search);
+  var POOL_PARALLEL = parallelArg ? Math.max(1, parseInt(parallelArg[1], 10)) : (DESKTOP ? 6 : 3);
   var AUDIO_PARALLEL = 3;     // MP3s downloading at once
   // Stop holding a slot for one after this; it keeps loading and still
   // counts when it gets there. Short, because the slow ones are YouTube
@@ -679,6 +702,7 @@
   var ytTargets = [];         // video ids the pool should hold right now, best first
   var audioQueue = [], audioEntries = [];
   var ytBusy = 0, audioBusy = 0, ytPoolStarted = false, ytRefused = false;
+  var ytPoolWorked = false;   // a muted, preloaded player has started in this tab
   var ytWindowed = false;     // more videos on the page than POOL_MAX
   var everShown = !document.hidden, hiddenRefused = false;
 
@@ -753,7 +777,8 @@
     }
     ytWindowed = videos > POOL_MAX;
     console.info('[digest] ' + videos + ' YouTube videos, ' + audioEntries.length + ' MP3s; ' +
-      (ytWindowed ? 'preloading the ' + POOL_MAX + ' videos nearest to you' : 'preloading all of them'));
+      (ytWindowed ? 'preloading the ' + POOL_MAX + ' videos nearest to you' : 'preloading all of them') +
+      ', ' + POOL_PARALLEL + ' at a time \u00b7 ' + YT_HOST.replace('https://', ''));
     watchScreen();
   }
 
@@ -938,9 +963,21 @@
   function poolBlocked(entry) {
     if (entry.state === 'loaded') return;
     if (!document.hidden) {
-      // Shown, and still refused: this browser lets no page start video by
-      // itself, muted or not. Building the rest would only cost memory.
-      ytRefused = true;
+      // Shown, and still refused. Once another muted player has started
+      // in this tab, the browser evidently allows it, and this is YouTube
+      // refusing this one video: seen right after the wait for its ad, 2
+      // of 30 fresh tracks in Chrome with uBlock Origin Lite (2026-11-22).
+      // That track loads the ordinary way when pressed and the rest keep
+      // preloading; this used to switch preloading off for the whole
+      // visit. Before any has started, this browser lets no page start
+      // video by itself, muted or not, and building the rest would only
+      // cost memory.
+      if (ytPoolWorked) {
+        console.info('[digest] YouTube would not preload video ' + entry.key +
+                     '; it loads when pressed');
+      } else {
+        ytRefused = true;
+      }
       poolSettle(entry, 'failed');
       return;
     }

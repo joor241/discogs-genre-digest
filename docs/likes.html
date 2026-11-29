@@ -8,7 +8,9 @@
 <!-- Same warm-up the generated digest pages get: start the YouTube API
      fetch during parse instead of leaving it to assets/player.js at the end
      of the body. player.js detects an in-flight request and does not add a
-     second one. -->
+     second one. The players load from youtube-nocookie.com (YT_HOST in
+     player.js). -->
+<link rel="preconnect" href="https://www.youtube-nocookie.com">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://s.ytimg.com">
 <link rel="preconnect" href="https://i.ytimg.com">
