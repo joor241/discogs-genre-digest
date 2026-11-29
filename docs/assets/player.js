@@ -85,6 +85,17 @@
 
   function row(bar) { return bar.closest('.trow'); }
 
+  // A record the page's filter is hiding (.dg-out, set by FILTER_JS).
+  function filteredOut(bar) { return !!(bar.closest && bar.closest('.dg-out')); }
+
+  // A track nobody can press right now: dead (.errored) or filtered out.
+  // Next / previous, rolling on at the end of a track and preloading all
+  // pass these by.
+  function skipped(bar) {
+    var r = row(bar);
+    return !!(r && r.classList.contains('errored')) || filteredOut(bar);
+  }
+
   function paint(bar, fraction, curLabel, durLabel, state) {
     var fillEl = bar.querySelector('.fill');
     if (fillEl) fillEl.style.width = (Math.max(0, Math.min(1, fraction)) * 100) + '%';
@@ -770,10 +781,11 @@
         ytPool[yt] = { kind: 'yt', key: yt, state: 'queued', dur: knownDuration(allBars[i]) };
         videos++;
       } else if (!yt && src && !audioPool[src]) {
-        audioPool[src] = { kind: 'audio', key: src, state: 'queued' };
+        audioPool[src] = { kind: 'audio', key: src, state: 'queued', bars: [] };
         audioQueue.push(audioPool[src]);
         audioEntries.push(audioPool[src]);
       }
+      if (!yt && src) audioPool[src].bars.push(allBars[i]);
     }
     ytWindowed = videos > POOL_MAX;
     console.info('[digest] ' + videos + ' YouTube videos, ' + audioEntries.length + ' MP3s; ' +
@@ -831,8 +843,7 @@
       for (var i = from; count > 0 && out.length < POOL_MAX && i >= 0 && i < allBars.length; i += dir) {
         var yt = allBars[i].getAttribute('data-yt');
         if (!yt || have[yt]) continue;
-        var r = row(allBars[i]);
-        if (r && r.classList.contains('errored')) continue;
+        if (skipped(allBars[i])) continue;
         have[yt] = true; out.push(yt); count--;
       }
     }
@@ -869,8 +880,21 @@
         startYtPreload(entry);
       }
     }
-    while (audioBusy < AUDIO_PARALLEL && audioQueue.length) startAudioPreload(audioQueue.shift());
+    for (var q = 0; q < audioQueue.length && audioBusy < AUDIO_PARALLEL; ) {
+      if (audioShown(audioQueue[q])) startAudioPreload(audioQueue.splice(q, 1)[0]);
+      else q++;
+    }
     paintPreload();
+  }
+
+  // An MP3 that a shown record plays. One that only filtered-out records
+  // have waits in line instead, so a filtered page spends no data on clips
+  // nobody can press -- and moves up again when the filter lets it back.
+  function audioShown(entry) {
+    for (var i = 0; i < entry.bars.length; i++) {
+      if (!filteredOut(entry.bars[i])) return true;
+    }
+    return !entry.bars.length;
   }
 
   // Hand a player that holds a track nobody is near any more to `entry`.
@@ -1000,7 +1024,7 @@
   // tracks near you, so the pill fills up again after a jump down the page.
   function paintPreload() {
     if (!preloadEl) return;
-    var entries = audioEntries.slice();
+    var entries = audioEntries.filter(audioShown);
     for (var t = 0; t < ytTargets.length; t++) entries.push(ytPool[ytTargets[t]]);
     var total = entries.length, loaded = 0, failed = 0, waiting = 0;
     for (var i = 0; i < total; i++) {
@@ -1044,14 +1068,14 @@
   // to, lost a dead track's place and "next" went back to the top.
   // null at the ends: stop there, don't wrap. Read from the page on each
   // call, so a row marked .errored mid-session (a dead YouTube video or a
-  // 404 preview) is skipped from then on.
+  // 404 preview) is skipped from then on, and so is a record the filter
+  // at the top of the page hides (see skipped()).
   function neighbour(bar, delta) {
     var all = document.querySelectorAll('.bar');
     var idx = bar ? Array.prototype.indexOf.call(all, bar) : -1;
     var i = idx === -1 ? (delta > 0 ? 0 : all.length - 1) : idx + delta;
     for (; i >= 0 && i < all.length; i += delta) {
-      var r = row(all[i]);
-      if (!r || !r.classList.contains('errored')) return all[i];
+      if (!skipped(all[i])) return all[i];
     }
     return null;
   }
@@ -1341,6 +1365,15 @@
     paintPreload();  // 0% from the start, even in a tab that waits until shown
     pumpPreload();
   }
+
+  // The filter at the top of the page (FILTER_JS) changed which records
+  // show: move the pool, the MP3 queue and the spare on to what can be
+  // pressed now. Its first pass runs before this script, so the pool
+  // starts out right without this.
+  document.addEventListener('digest:filter', function () {
+    if (PRELOAD_ALL) pumpPreload();
+    preloadNext();
+  });
 
   // Three cases, in order: the API is already loaded (its ready callback
   // fired before this script existed, so nothing will call ours -- warm up

@@ -947,6 +947,36 @@ one Steve Bug 12" had 56 — so the list is capped by `MAX_VIDEOS_PER_RELEASE`
 Note the clips are whatever people uploaded, so they can include remixes or
 live takes that are not on the record itself.
 
+### Filtering a day's page
+
+Under the heading of every player page there's a **Filter** bar. It sorts what
+is already on the page (nothing is fetched again) on:
+
+- **Price**: from / to in euros, or one tap on ≤ €10, €15, €20, €30 or €50.
+  clone.nl's feed has no price; *Also records without a price* decides whether
+  those stay.
+- **Release year**: from / to, a decade, or "last year or later". Only Discogs
+  gives a year, so the shops' new arrivals have none; *Also records without a
+  year* decides whether they stay.
+- **Genres & styles**, in rules. A rule matches *any of*, *all of* or *none of*
+  its genres, and the rules combine with **AND** (all must hold) or **OR** (one
+  is enough). `(Deep House OR Minimal) AND NOT Tech House` is one rule "any of
+  Deep House, Minimal" plus one rule "none of Tech House", combined with AND;
+  `(House AND Disco) OR (Minimal AND Deep House)` is two "all of" rules
+  combined with OR. The panel spells out the combination under the rules, and
+  each rule says how many records on the page it matches on its own. The
+  genres are whatever each record lists: Discogs and Yoyaku give their real
+  genres and styles, clone.nl and deejay.de only the filter words that matched
+  their description.
+
+What you set is kept in that browser (localStorage) and used on every day's
+page, so tomorrow's page opens filtered the same way; a phone and a computer
+each keep their own. **On / Off** puts the filter aside without losing it, and
+**Clear all** empties it (with an Undo right after). Each store heading shows
+how many of its records are left (`12/82`), a store with none left disappears,
+and next / previous, rolling on at the end of a track and the preloading all
+skip what the filter hides.
+
 ### Why there's no database
 
 Instead of remembering which listings it has already seen, the script asks
