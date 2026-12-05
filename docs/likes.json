@@ -6280,5 +6280,87 @@
       "via": "mail",
       "date": "2026-12-04"
     }
+  },
+  "https://www.discogs.com/sell/item/4560129399": {
+    "description": "Desert - Lettin' Ya Mind Go (Promo One) (12\", Promo)",
+    "price": "4.90 EUR",
+    "url": "https://www.discogs.com/sell/item/4560129399",
+    "store": "Killa Cutz",
+    "thumb": "https://i.discogs.com/rpPbrjHceM4HMcpkM6cyFYDIFrWBLinIE5WKCJkf1d4/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTE1MTc0/NC0xNzAyMjA4NjQx/LTE2NTgucG5n.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [
+      {
+        "title": "Desert - Lettin' Ya Mind Go [Bottomless Pit Mix] VINYL",
+        "yt": "aLGAJxOSqj8",
+        "src": null,
+        "dur": 408
+      },
+      {
+        "title": "Desert - Lettin' Ya Mind Go (Desert's \"Where's Me Mind Gone?\" Mix)",
+        "yt": "z_0gSBMkSm4",
+        "src": null,
+        "dur": 488
+      },
+      {
+        "title": "Desert - Lettin' Ya Mind Go (Lottie's Remix)",
+        "yt": "rmMScsfRvL8",
+        "src": null,
+        "dur": 525
+      },
+      {
+        "title": "Desert - Lettin' Ya Mind Go [Dirty Floor Dub] VINYL",
+        "yt": "S4SZsH0-OY8",
+        "src": null,
+        "dur": 391
+      },
+      {
+        "title": "Desert - Lettin' Ya Mind Go (King Unique Dirty Dub)",
+        "yt": "xA0sNWLCduA",
+        "src": null,
+        "dur": 484
+      },
+      {
+        "title": "Desert - Lettin Ya Mind Go[King Unique Houz Mix]",
+        "yt": "VXn_LBoM-S0",
+        "src": null,
+        "dur": 480
+      }
+    ],
+    "tracklist": [
+      {
+        "pos": "A1",
+        "artist": "",
+        "title": "Lettin' Ya Mind Go (Desert's \"Where's Me Mind Gone?\" Mix)",
+        "dur": ""
+      },
+      {
+        "pos": "A2",
+        "artist": "",
+        "title": "Lettin' Ya Mind Go (\"... Say What I Wanna Say ...\")",
+        "dur": ""
+      },
+      {
+        "pos": "AA1",
+        "artist": "",
+        "title": "Lettin' Ya Mind Go (Lottie's Remix)",
+        "dur": ""
+      },
+      {
+        "pos": "AA2",
+        "artist": "",
+        "title": "Lettin' Ya Mind Go (\"Percussion Loop\")",
+        "dur": ""
+      }
+    ],
+    "have": 182,
+    "want": 32,
+    "release_id": 151744,
+    "liked_at": "2026-12-05T09:41:01.915Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-04"
+    }
   }
 }
