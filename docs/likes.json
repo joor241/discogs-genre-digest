@@ -6240,5 +6240,45 @@
       "via": "mail",
       "date": "2026-12-04"
     }
+  },
+  "https://www.discogs.com/sell/item/4560177921": {
+    "description": "Sonar (10) Aka Niki B. - Christian E.F.F.E.* - Afrik (12\")",
+    "price": "6.90 EUR",
+    "url": "https://www.discogs.com/sell/item/4560177921",
+    "store": "Killa Cutz",
+    "thumb": "https://i.discogs.com/KwHwNh_jj-XLJ7KK4ESyk8Y_WJnIXns8E3bZtqd6HG8/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTUxMzUw/Ny0xMTQ1ODI5Njg0/LmpwZWc.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [
+      {
+        "title": "Sonar (Niki B & Christian E.F.F.E) - Afrik #2 [Sun Generation Records]",
+        "yt": "27FIdWGZS3s",
+        "src": null,
+        "dur": 470
+      }
+    ],
+    "tracklist": [
+      {
+        "pos": "A",
+        "artist": "",
+        "title": "Afrik #1",
+        "dur": ""
+      },
+      {
+        "pos": "B",
+        "artist": "",
+        "title": "Afrik #2",
+        "dur": ""
+      }
+    ],
+    "have": 75,
+    "want": 63,
+    "release_id": 513507,
+    "liked_at": "2026-12-05T09:38:43.688Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-04"
+    }
   }
 }
