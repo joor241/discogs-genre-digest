@@ -6414,5 +6414,81 @@
       "via": "mail",
       "date": "2026-12-04"
     }
+  },
+  "https://www.discogs.com/sell/item/4560056307": {
+    "description": "Ian Pooley - 900 Degrees (12\")",
+    "price": "9.90 EUR",
+    "url": "https://www.discogs.com/sell/item/4560056307",
+    "store": "Killa Cutz",
+    "thumb": "https://i.discogs.com/d4fi__t6HcrFlDAp3kBtliWHNooWOcogtx_m_nC6wL4/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTIyOTY0/NjItMTQzODYzNjUx/OS0yMzgzLmpwZWc.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [
+      {
+        "title": "Ian Pooley - 900 Degrees (Pooley's New Mix)",
+        "yt": "5EYyaKG1NDM",
+        "src": null,
+        "dur": 374
+      },
+      {
+        "title": "900 Degrees",
+        "yt": "l2Xzk38OZAk",
+        "src": null,
+        "dur": 370
+      },
+      {
+        "title": "Ian Pooley - 900 Degrees (Junior Sanchez New Wave Funk Remix)",
+        "yt": "y2FqfrNK6PM",
+        "src": null,
+        "dur": 356
+      },
+      {
+        "title": "Ian Pooley - 900 Degrees (Pete Heller Main Mix)",
+        "yt": "r18muPp5e34",
+        "src": null,
+        "dur": 522
+      },
+      {
+        "title": "Ian Pooley - 1000 Degrees (And Rising Mix)",
+        "yt": "yJvPPa_3M-g",
+        "src": null,
+        "dur": 482
+      },
+      {
+        "title": "Ian Pooley - 900 Degrees (Tom Middleton Cosmos Party Mix)",
+        "yt": "u3CURYFcHWA",
+        "src": null,
+        "dur": 553
+      }
+    ],
+    "tracklist": [
+      {
+        "pos": "A1",
+        "artist": "",
+        "title": "900 Degrees",
+        "dur": "6:09"
+      },
+      {
+        "pos": "B1",
+        "artist": "",
+        "title": "1000 Degrees (And Rising Mix)",
+        "dur": "8:01"
+      },
+      {
+        "pos": "B2",
+        "artist": "",
+        "title": "900 Degrees (Cool Down Mix)",
+        "dur": "6:47"
+      }
+    ],
+    "have": 167,
+    "want": 213,
+    "release_id": 2296462,
+    "liked_at": "2026-12-05T09:45:52.073Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-04"
+    }
   }
 }
