@@ -5994,5 +5994,63 @@
       "via": "mail",
       "date": "2026-11-26"
     }
+  },
+  "https://www.discogs.com/sell/item/4560062427": {
+    "description": "Raw Tunes - Vol 2 (12\")",
+    "price": "8.00 EUR",
+    "url": "https://www.discogs.com/sell/item/4560062427",
+    "store": "Offbeat Records",
+    "thumb": "https://i.discogs.com/PuJJMKWTScwJUBw6n8rE0EGBXFSqCsL8fLLlK3zCy80/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTcwMDc1/LTE3NzIxODA2Mzkt/NjczNy5qcGVn.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [
+      {
+        "title": "Raw Tunes - Girlfriend",
+        "yt": "U4XHxXGOVbU",
+        "src": null,
+        "dur": 301
+      },
+      {
+        "title": "Raw Tunes – Vol 2 - ( N.Y. Nights (Remix) )",
+        "yt": "Yazrmc650Ic",
+        "src": null,
+        "dur": 276
+      }
+    ],
+    "tracklist": [
+      {
+        "pos": "A1",
+        "artist": "",
+        "title": "Yankee Doodle",
+        "dur": ""
+      },
+      {
+        "pos": "A2",
+        "artist": "",
+        "title": "N.Y. Nights (Remix)",
+        "dur": ""
+      },
+      {
+        "pos": "B1",
+        "artist": "",
+        "title": "Girlfriend",
+        "dur": ""
+      },
+      {
+        "pos": "B2",
+        "artist": "",
+        "title": "Apple Pie",
+        "dur": ""
+      }
+    ],
+    "have": 145,
+    "want": 150,
+    "release_id": 70075,
+    "liked_at": "2026-12-05T09:00:30.375Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-04"
+    }
   }
 }
