@@ -6052,5 +6052,99 @@
       "via": "mail",
       "date": "2026-12-04"
     }
+  },
+  "https://www.discogs.com/sell/item/4560055167": {
+    "description": "Jomanda - Got A Love For You (12\")",
+    "price": "7.00 EUR",
+    "url": "https://www.discogs.com/sell/item/4560055167",
+    "store": "Offbeat Records",
+    "thumb": "https://i.discogs.com/CyhHw5XZHImOaTHrtZ0LfouTC3OVuwzSdjC9mZNQxRU/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTU4Njk2/LTE3NDcxMjczNjUt/MjAzNC5qcGVn.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [
+      {
+        "title": "Jomanda   Got A Love For You Hurley's House Mix",
+        "yt": "9GZEPeLj19M",
+        "src": null,
+        "dur": 456
+      },
+      {
+        "title": "Jomanda - Got A Love For You",
+        "yt": "IhbYyrtFlo0",
+        "src": null,
+        "dur": 205
+      },
+      {
+        "title": "JOMANDA - GOT A LOVE FOR YOU (LIMELIGHT MIX)  1992",
+        "yt": "UD1NYm077AM",
+        "src": null,
+        "dur": 332
+      },
+      {
+        "title": "Jomanda - Got A Love For You (Hurley's Radio)",
+        "yt": "3EdAjxemJwc",
+        "src": null,
+        "dur": 271
+      },
+      {
+        "title": "Jomanda - Got A Love For You (Smoove Underground Mix)",
+        "yt": "0qz0y7JJXsg",
+        "src": null,
+        "dur": 326
+      },
+      {
+        "title": "Jomanda Got a love for you Hurley's dub mix",
+        "yt": "6UDvO8N5zeg",
+        "src": null,
+        "dur": 319
+      }
+    ],
+    "tracklist": [
+      {
+        "pos": "A1",
+        "artist": "",
+        "title": "Got A Love For You (Hurley's House Mix)",
+        "dur": "7:34"
+      },
+      {
+        "pos": "A2",
+        "artist": "",
+        "title": "Got A Love For You (Hurley's Dub)",
+        "dur": "5:22"
+      },
+      {
+        "pos": "A3",
+        "artist": "",
+        "title": "Got A Love For You (Hurley's Radio)",
+        "dur": "5:24"
+      },
+      {
+        "pos": "B1",
+        "artist": "",
+        "title": "Got A Love For You (Love Mix)",
+        "dur": "6:02"
+      },
+      {
+        "pos": "B2",
+        "artist": "",
+        "title": "Got A Love For You (Smoove Underground Mix)",
+        "dur": "5:27"
+      },
+      {
+        "pos": "B3",
+        "artist": "",
+        "title": "Got A Love For You (Extended Version)",
+        "dur": "5:41"
+      }
+    ],
+    "have": 1844,
+    "want": 912,
+    "release_id": 58696,
+    "liked_at": "2026-12-05T09:06:10.092Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-04"
+    }
   }
 }
