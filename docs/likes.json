@@ -6490,5 +6490,81 @@
       "via": "mail",
       "date": "2026-12-04"
     }
+  },
+  "https://www.discogs.com/sell/item/4585551549": {
+    "description": "Qalomota - The First Cocktail E.P. (12\", EP)",
+    "price": "7.00 EUR",
+    "url": "https://www.discogs.com/sell/item/4585551549",
+    "store": "Offbeat Records",
+    "thumb": "https://i.discogs.com/Ug9yM7a1EAMhr6Xb9CobHy7ZMzSAw-NOysasDlmKagw/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTQ2MTUy/Ny0xMjY3NjE2Njk0/LmpwZWc.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [
+      {
+        "title": "Qalo-Mota  -  Take your time",
+        "yt": "uZk_hgXZl40",
+        "src": null,
+        "dur": 396
+      },
+      {
+        "title": "Qalomota ‎~ Power Of Love [ Part 1 X 3",
+        "yt": "c9bd5TTtDmg",
+        "src": null,
+        "dur": 755
+      },
+      {
+        "title": "N.Y.C.E",
+        "yt": "fbjzUxs7AKU",
+        "src": null,
+        "dur": 350
+      },
+      {
+        "title": "N.Y.C.E (The Savannah Smooth Solution)",
+        "yt": "IjIRCUi9Ebw",
+        "src": null,
+        "dur": 317
+      }
+    ],
+    "tracklist": [
+      {
+        "pos": "A1",
+        "artist": "",
+        "title": "N.Y.C.E.",
+        "dur": ""
+      },
+      {
+        "pos": "A2",
+        "artist": "",
+        "title": "Take Your Time",
+        "dur": ""
+      },
+      {
+        "pos": "B1",
+        "artist": "",
+        "title": "Power Of Love (Part 1)",
+        "dur": ""
+      },
+      {
+        "pos": "B2",
+        "artist": "",
+        "title": "Power Of Love (Part 2)",
+        "dur": ""
+      },
+      {
+        "pos": "B3",
+        "artist": "",
+        "title": "N.Y.C.E. (The Savannah Smooth Solution)",
+        "dur": ""
+      }
+    ],
+    "have": 105,
+    "want": 79,
+    "release_id": 461527,
+    "liked_at": "2026-12-08T17:06:47.045Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-08"
+    }
   }
 }
