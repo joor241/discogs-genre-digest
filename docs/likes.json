@@ -6676,5 +6676,194 @@
       "via": "mail",
       "date": "2026-12-10"
     }
+  },
+  "https://www.discogs.com/sell/item/4590353882": {
+    "description": "Grant Nelson - Swing City DJ Tools Volume 1 (12\", Comp)",
+    "price": "12.00 EUR",
+    "url": "https://www.discogs.com/sell/item/4590353882",
+    "store": "Offbeat Records",
+    "thumb": "https://i.discogs.com/6NbE1xjEemKPUItSPTRPYOKGn2u0eo5c13cXIjyQUew/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTI5ODk4/NS0xMjU3OTc1Mzgw/LmpwZWc.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [],
+    "tracklist": [
+      {
+        "pos": "A01",
+        "artist": "",
+        "title": "Old Skool Flava",
+        "dur": ""
+      },
+      {
+        "pos": "A02",
+        "artist": "",
+        "title": "Don't Ever Stop",
+        "dur": ""
+      },
+      {
+        "pos": "A03",
+        "artist": "",
+        "title": "Cantarapella",
+        "dur": ""
+      },
+      {
+        "pos": "A04",
+        "artist": "",
+        "title": "Trust The Vibe",
+        "dur": ""
+      },
+      {
+        "pos": "A05",
+        "artist": "",
+        "title": "Left, Right",
+        "dur": ""
+      },
+      {
+        "pos": "A06",
+        "artist": "",
+        "title": "Flute Trip",
+        "dur": ""
+      },
+      {
+        "pos": "A07",
+        "artist": "",
+        "title": "Outaspace",
+        "dur": ""
+      },
+      {
+        "pos": "A08",
+        "artist": "",
+        "title": "Shiver",
+        "dur": ""
+      },
+      {
+        "pos": "A09",
+        "artist": "",
+        "title": "Ice",
+        "dur": ""
+      },
+      {
+        "pos": "A10",
+        "artist": "",
+        "title": "Bubbles",
+        "dur": ""
+      },
+      {
+        "pos": "A11",
+        "artist": "",
+        "title": "Gremlins",
+        "dur": ""
+      },
+      {
+        "pos": "A12",
+        "artist": "",
+        "title": "Stars",
+        "dur": ""
+      },
+      {
+        "pos": "A13",
+        "artist": "",
+        "title": "Rez Drop",
+        "dur": ""
+      },
+      {
+        "pos": "A14",
+        "artist": "",
+        "title": "Shuttle",
+        "dur": ""
+      },
+      {
+        "pos": "A15",
+        "artist": "",
+        "title": "Fallin'",
+        "dur": ""
+      },
+      {
+        "pos": "A15",
+        "artist": "",
+        "title": "Fallin' Further",
+        "dur": ""
+      },
+      {
+        "pos": "B01",
+        "artist": "",
+        "title": "The Soundapella",
+        "dur": ""
+      },
+      {
+        "pos": "B02",
+        "artist": "",
+        "title": "Let Go",
+        "dur": ""
+      },
+      {
+        "pos": "B03",
+        "artist": "",
+        "title": "Cada Chants",
+        "dur": ""
+      },
+      {
+        "pos": "B04",
+        "artist": "",
+        "title": "Pull Me Up",
+        "dur": ""
+      },
+      {
+        "pos": "B05",
+        "artist": "",
+        "title": "Searchin'",
+        "dur": ""
+      },
+      {
+        "pos": "B06",
+        "artist": "",
+        "title": "Beat 'N' The Flow",
+        "dur": ""
+      },
+      {
+        "pos": "B07",
+        "artist": "",
+        "title": "Metroknomeism",
+        "dur": ""
+      },
+      {
+        "pos": "B08",
+        "artist": "",
+        "title": "Sexy Chord",
+        "dur": ""
+      },
+      {
+        "pos": "B09",
+        "artist": "",
+        "title": "Appreciation",
+        "dur": ""
+      },
+      {
+        "pos": "B10",
+        "artist": "",
+        "title": "Siren 2050",
+        "dur": ""
+      },
+      {
+        "pos": "B11",
+        "artist": "",
+        "title": "Bass Riser",
+        "dur": ""
+      },
+      {
+        "pos": "B12",
+        "artist": "",
+        "title": "Various Acca-Shots",
+        "dur": ""
+      }
+    ],
+    "have": 100,
+    "want": 93,
+    "release_id": 298985,
+    "liked_at": "2026-12-14T20:15:27.535Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-09"
+    }
   }
 }
