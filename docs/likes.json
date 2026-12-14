@@ -6898,5 +6898,38 @@
       "via": "mail",
       "date": "2026-12-09"
     }
+  },
+  "https://www.discogs.com/sell/item/4590386129": {
+    "description": "Various - Endless House Tools 2 of 9 (12\")",
+    "price": "7.00 EUR",
+    "url": "https://www.discogs.com/sell/item/4590386129",
+    "store": "Offbeat Records",
+    "thumb": "https://i.discogs.com/4jH7UO3ABXleBwJaA4UK7fTZBHRM1QNPEgAD_qpUfeE/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTExMjA0/OS0xMjExMTk3OTQ5/LmpwZWc.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [],
+    "tracklist": [
+      {
+        "pos": "A",
+        "artist": "",
+        "title": "29 Locked Grooves",
+        "dur": ""
+      },
+      {
+        "pos": "B",
+        "artist": "",
+        "title": "29 Locked Grooves",
+        "dur": ""
+      }
+    ],
+    "have": 156,
+    "want": 110,
+    "release_id": 112049,
+    "liked_at": "2026-12-14T20:15:42.178Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-09"
+    }
   }
 }
