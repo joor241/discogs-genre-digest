@@ -6618,5 +6618,63 @@
       "via": "mail",
       "date": "2026-12-10"
     }
+  },
+  "https://www.discogs.com/sell/item/4232668749": {
+    "description": "Peter Parker - Wow & Flutter (12\")",
+    "price": "12.50 EUR",
+    "url": "https://www.discogs.com/sell/item/4232668749",
+    "store": "Offbeat Records",
+    "thumb": "https://i.discogs.com/oYIQVVuLMmYtkgRWOAOpatfwLo4z02sqOMgvoZ4k3Q0/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTI0Mzk1/MS0xNzU0NDI1Mjkx/LTM5MjkucG5n.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [
+      {
+        "title": "Peter Parker ‎– Wow &amp; Flutter (Part 1)",
+        "yt": "oXXYnieZAx0",
+        "src": null,
+        "dur": 314
+      },
+      {
+        "title": "Peter Parker - Wow & Flutter (Part 2)",
+        "yt": "38cC2dFBZUg",
+        "src": null,
+        "dur": 317
+      },
+      {
+        "title": "Peter Parker - Wow & Flutter (Part 3)",
+        "yt": "o_IAVCbO41c",
+        "src": null,
+        "dur": 307
+      }
+    ],
+    "tracklist": [
+      {
+        "pos": "A",
+        "artist": "",
+        "title": "Wow & Flutter (Part 1)",
+        "dur": "5:14"
+      },
+      {
+        "pos": "B1",
+        "artist": "",
+        "title": "Wow & Flutter (Part 2)",
+        "dur": "5:22"
+      },
+      {
+        "pos": "B2",
+        "artist": "",
+        "title": "Wow & Flutter (Part 3)",
+        "dur": "5:45"
+      }
+    ],
+    "have": 354,
+    "want": 649,
+    "release_id": 243951,
+    "liked_at": "2026-12-14T20:06:56.425Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-10"
+    }
   }
 }
