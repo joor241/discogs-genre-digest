@@ -402,7 +402,18 @@ html.dgf-wait .dgf::before {
 .dg-why .f { background: #261d38; color: #d9c8ff; }
 .dg-why .g { background: #2a2410; color: #f0d68a; }
 .dg-tip .gm { color: #f0d68a; }
+/* A track's tempo, in its row beside the time (bpm/<day>.json, see bpmLoaded).
+   Blue when a BPM range is set and it is in it: the track that matched. */
+.dg-bpm {
+  flex: none; font-size: 10.5px; line-height: 16px; font-variant-numeric: tabular-nums;
+  color: #a9a9b2; background: #19191e; border: 1px solid #26262c; border-radius: 8px;
+  padding: 0 6px; white-space: nowrap; cursor: help;
+}
+.dg-bpm.shaky { color: #7c7c85; border-style: dashed; }
+.dg-bpm.in { color: #cfe2ff; background: #1b2a40; border-color: #2f4f7a; }
+.trow.errored .dg-bpm { opacity: .45; }
 @media (max-width: 520px) {
+  .dg-bpm { font-size: 10px; padding: 0 4px; }
   .dgf-summary { font-size: 12px; }
   .dgf-panel { padding: 12px 11px; }
   /* Three buttons fill a phone's width: what is set, and the count, go on
@@ -805,23 +816,29 @@ html.dgf-wait .dgf::before {
   var LAB = null;
   var PRIO = { c: 0, f: 1, r: 2 };
 
-  function labelsUrls() {
-    var own = /\/archive\//.test(location.pathname) ? '../labels.json' : 'labels.json';
+  // A file at the site's root as seen from this page (archive pages are a
+  // folder down), and where the Likes link says the site is, should they differ.
+  function siteUrls(path) {
+    var own = (/\/archive\//.test(location.pathname) ? '../' : '') + path;
     var likes = document.querySelector('.topnav a[href*="likes.html"]');
-    var site = likes && likes.href ? likes.href.replace(/likes\.html.*$/, 'labels.json') : '';
+    var site = likes && likes.href ? likes.href.replace(/likes\.html.*$/, path) : '';
     return site && site !== new URL(own, location.href).href ? [own, site] : [own];
   }
 
-  function loadLabels(done) {
-    var urls = labelsUrls();
+  // The first of urls that answers with JSON ok() accepts; else false.
+  function fetchJson(urls, ok, done) {
     (function next(i) {
       if (i >= urls.length || !window.fetch) { done(false); return; }
       fetch(urls[i], { cache: 'no-cache' }).then(function (res) {
         return res.ok ? res.json() : null;
       }).then(function (data) {
-        if (data && data.keys && data.labels) done(data); else next(i + 1);
+        if (data && ok(data)) done(data); else next(i + 1);
       }).catch(function () { next(i + 1); });
     })(0);
+  }
+
+  function loadLabels(done) {
+    fetchJson(siteUrls('labels.json'), function (d) { return d.keys && d.labels; }, done);
   }
 
   // The record's label as the page wrote it: data-label on pages since this
@@ -1122,8 +1139,97 @@ html.dgf-wait .dgf::before {
       wireTips();
     }
     apply();
-    root.classList.remove('dgf-wait');
+    if (!bpmWaiting()) root.classList.remove('dgf-wait');
   }
+
+  // ---- tempo ----
+  //
+  // bpm/<day>.json, made in the daily run by track_bpm.py, has the tempo of
+  // this page's tracks: measured from the shop's own clip, or (YouTube's
+  // sound being out of reach) from the 30-second preview Deezer has of the
+  // same track. Keyed by YouTube id or clip URL:
+  // [bpm, confidence, "s" (shop clip) or "d" (Deezer), "Artist – Title" (Deezer's)].
+  var BPM = null;          // null: loading; false: none for this page
+  var SHAKY = 8;           // confidence below this: marked ≈
+  var MONTHS = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+                 jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+  var bpmBands = [], bpmRange = null, unknownBpm = 0, tracksAll = 0, tracksBpm = 0;
+
+  // The page's day: from its address in archive/, else from its title
+  // ("Record digest — 20 Dec 2026"), which the copy at the site's root has too.
+  function pageDay() {
+    var m = /\/archive\/(\d{4}-\d{2}-\d{2})\.html/.exec(location.pathname);
+    if (m) return m[1];
+    m = /(\d{1,2}) ([A-Za-z]{3}) (\d{4})\s*$/.exec(document.title);
+    var mm = m && MONTHS[m[2].toLowerCase()];
+    return mm ? m[3] + '-' + mm + '-' + (m[1].length < 2 ? '0' : '') + m[1] : null;
+  }
+
+  function loadBpm(done) {
+    var day = pageDay();
+    if (!day) { done(false); return; }
+    fetchJson(siteUrls('bpm/' + day + '.json'), function (d) { return d.bpm; }, done);
+  }
+
+  function bpmTitle(v) {
+    var text = v[0].toFixed(1) + ' BPM, measured from ' + (v[2] === 's'
+      ? 'the shop’s own clip of this track.'
+      : 'Deezer’s 30-second preview of “' + (v[3] || 'the same track') + '”.');
+    return v[1] < SHAKY ? text + ' The beat is hard to make out here, so it may be off ' +
+      '(or half or double).' : text;
+  }
+
+  function bpmLoaded(data) {
+    BPM = data || false;
+    if (BPM) {
+      var t = BPM.bpm, bands = {}, lo = null, hi = null;
+      recs.forEach(function (rec) {
+        var bars = rec.el.querySelectorAll('.bar[data-yt], .bar[data-src]'), seen = {};
+        for (var i = 0; i < bars.length; i++) {
+          tracksAll++;
+          var v = t[bars[i].getAttribute('data-yt') || bars[i].getAttribute('data-src')];
+          if (!v || !(v[0] > 0)) continue;
+          tracksBpm++;
+          var b = Math.round(v[0]);
+          rec.bpms.push(b);
+          lo = lo == null ? b : Math.min(lo, b);
+          hi = hi == null ? b : Math.max(hi, b);
+          var band = Math.floor(b / 5) * 5;
+          if (!seen[band]) { seen[band] = 1; bands[band] = (bands[band] || 0) + 1; }
+          var tag = document.createElement('span');
+          tag.className = 'dg-bpm' + (v[1] < SHAKY ? ' shaky' : '');
+          tag.textContent = (v[1] < SHAKY ? '≈' : '') + b + ' BPM';
+          tag.title = bpmTitle(v);
+          var row = bars[i].parentNode;
+          row.insertBefore(tag, row.querySelector('.time'));
+          rec.bpmTags.push({ el: tag, b: b });
+        }
+        if (!rec.bpms.length) unknownBpm++;
+      });
+      bpmBands = Object.keys(bands).map(Number).sort(function (a, b) { return a - b; })
+        .map(function (d) { return { d: d, n: bands[d] }; });
+      bpmRange = lo == null ? null : { lo: lo, hi: hi };
+      var boxes = mount.querySelectorAll('[data-f^="bpm."][type="number"]');
+      for (var j = 0; j < boxes.length && bpmRange; j++) {
+        boxes[j].placeholder = String(j ? bpmRange.hi : bpmRange.lo);
+      }
+    }
+    apply();
+    if (!mineWaiting()) root.classList.remove('dgf-wait');
+  }
+
+  // A record with a track in the range; without a measured track, as
+  // "unknown" says. Without a file for this page there is nothing to go on,
+  // so everything passes; while it loads, nothing does (the page waits).
+  function bpmOk(rec) {
+    if (BPM === false) return true;
+    if (BPM === null) return false;
+    if (!rec.bpms.length) return state.bpm.unknown;
+    for (var i = 0; i < rec.bpms.length; i++) if (inRange(state.bpm, rec.bpms[i])) return true;
+    return false;
+  }
+
+  function bpmWaiting() { return isLive() && rangeSet(state.bpm) && BPM === null; }
 
   // ---- reading the page ----
 
@@ -1210,7 +1316,7 @@ html.dgf-wait .dgf::before {
       var counts = readCounts(el);
       var rec = { el: el, price: readPrice(el), year: readYear(el), tags: {}, ok: true,
                   labels: readLabels(el), discogs: fromDiscogs(el), mine: null, why: null,
-                  gemTag: null, have: counts.have, want: counts.want };
+                  gemTag: null, have: counts.have, want: counts.want, bpms: [], bpmTags: [] };
       var names = readTags(el);
       for (var i = 0; i < names.length; i++) rec.tags[norm(names[i])] = names[i];
       recs.push(rec);
@@ -1237,6 +1343,7 @@ html.dgf-wait .dgf::before {
                     label: GEM_DEFAULT.label, unknown: true },
              price: { min: null, max: null, unknown: true },
              year: { min: null, max: null, unknown: true },
+             bpm: { min: null, max: null, unknown: true },
              genre: { join: 'and', rules: [] } };
   }
 
@@ -1259,7 +1366,7 @@ html.dgf-wait .dgf::before {
       // Emptied on purpose is null (any); never set is the default.
       if (k in gm) s.gem[k] = num(gm[k]);
     });
-    ['price', 'year'].forEach(function (k) {
+    ['price', 'year', 'bpm'].forEach(function (k) {
       var r = raw[k] || {};
       s[k] = { min: num(r.min), max: num(r.max), unknown: r.unknown !== false };
     });
@@ -1285,7 +1392,7 @@ html.dgf-wait .dgf::before {
   function liveRules() { return state.genre.rules.filter(function (r) { return r.tags.length; }); }
   function hasCriteria() {
     return !!state.mine || state.gem.on || rangeSet(state.price) || rangeSet(state.year) ||
-      liveRules().length > 0;
+      rangeSet(state.bpm) || liveRules().length > 0;
   }
   function isLive() { return state.on && hasCriteria(); }
 
@@ -1359,6 +1466,7 @@ html.dgf-wait .dgf::before {
     if (state.gem.on && !gemOk(rec)) return false;
     if (rangeSet(state.price) && !inRange(state.price, rec.price)) return false;
     if (rangeSet(state.year) && !inRange(state.year, rec.year)) return false;
+    if (rangeSet(state.bpm) && !bpmOk(rec)) return false;
     return genreOk(rec, rules);
   }
 
@@ -1389,6 +1497,7 @@ html.dgf-wait .dgf::before {
     build();
     apply();
     loadLabels(labelsLoaded);
+    loadBpm(bpmLoaded);
   }
 
   function summarisePage() {
@@ -1444,11 +1553,13 @@ html.dgf-wait .dgf::before {
         '<input type="number" inputmode="' + (key === 'price' ? 'decimal' : 'numeric') +
         '" min="0" step="' + step + '" data-f="' +
         key + '.' + which + '" placeholder="' + ph + '" aria-label="' +
-        (which === 'min' ? 'Lowest ' : 'Highest ') + key + '"></label>';
+        (which === 'min' ? 'Lowest ' : 'Highest ') + (key === 'bpm' ? 'BPM' : key) + '"></label>';
     }
-    // The page's own lowest and highest, as a hint of what is there.
-    var lo = key === 'price' ? (priceRange ? priceRange.lo : '') : (decades.length ? decades[decades.length - 1].d : '');
-    var hi = key === 'price' ? (priceRange ? priceRange.hi : '') : thisYear;
+    // The page's own lowest and highest, as a hint of what is there (the
+    // tempo's come in with bpm/<day>.json, see bpmLoaded).
+    var lo = key === 'price' ? (priceRange ? priceRange.lo : '') : key === 'bpm' ? '' :
+      (decades.length ? decades[decades.length - 1].d : '');
+    var hi = key === 'price' ? (priceRange ? priceRange.hi : '') : key === 'bpm' ? '' : thisYear;
     return '<div class="dgf-range">' + box('min', lo) + '<span>to</span>' +
       box('max', hi) + '</div>';
   }
@@ -1499,6 +1610,12 @@ html.dgf-wait .dgf::before {
           '<label class="dgf-check" data-unknown="year"><input type="checkbox" data-f="year.unknown">' +
           '<span>Also records without a year</span><span class="c"></span></label>' +
         '</section>' +
+        '<section class="dgf-sec"><h3>BPM</h3>' + rangeInputs('bpm', '', '1') +
+          '<div class="dgf-chips" data-chips="bpm"></div>' +
+          '<label class="dgf-check" data-unknown="bpm"><input type="checkbox" data-f="bpm.unknown">' +
+          '<span>Also records without a BPM</span><span class="c"></span></label>' +
+          '<p class="dgf-hint dgf-bpmnote"></p>' +
+        '</section>' +
         '<section class="dgf-sec"><h3>Genres &amp; styles</h3>' +
           '<div class="dgf-rules"></div>' +
           '<div class="dgf-ruleactions">' +
@@ -1532,7 +1649,7 @@ html.dgf-wait .dgf::before {
       mine: mount.querySelector('.dgf-mine'), mineSeg: mount.querySelector('[data-seg="mine"]'),
       mynote: mount.querySelector('.dgf-mynote'),
       gem: mount.querySelector('.dgf-gem'), gemSeg: mount.querySelector('[data-seg="gem"]'),
-      gemnote: mount.querySelector('.dgf-gemnote')
+      gemnote: mount.querySelector('.dgf-gemnote'), bpmnote: mount.querySelector('.dgf-bpmnote')
     };
     mount.addEventListener('click', onClick);
     mount.addEventListener('input', onInput);
@@ -1669,6 +1786,13 @@ html.dgf-wait .dgf::before {
       state.year.min = on ? null : lo; state.year.max = on ? null : hi;
       syncInputs(true); apply(); return;
     }
+    if (btn.hasAttribute('data-bmin')) {
+      var bl = parseInt(btn.getAttribute('data-bmin'), 10);
+      var bh = parseInt(btn.getAttribute('data-bmax'), 10);
+      var band = state.bpm.min === bl && state.bpm.max === bh;
+      state.bpm.min = band ? null : bl; state.bpm.max = band ? null : bh;
+      syncInputs(true); apply(); return;
+    }
   }
 
   function toggleTag(k) {
@@ -1704,9 +1828,15 @@ html.dgf-wait .dgf::before {
     for (var j = 0; j < recs.length; j++) recs[j].el.classList.toggle('dg-out', !recs[j].ok);
     // The reason tags show while Personal is filtering, on what it let through.
     var why = live && !!state.mine && !!LAB;
+    // With a BPM range set, the tracks in it light up: which one on the record matched.
+    var tempo = live && rangeSet(state.bpm) && (state.bpm.min != null || state.bpm.max != null);
     for (var w = 0; w < recs.length; w++) {
       if (recs[w].why) recs[w].why.hidden = !(why && recs[w].ok && mineAllowed(recs[w]));
       if (recs[w].gemTag) recs[w].gemTag.hidden = !isGem(recs[w]);
+      for (var b = 0; b < recs[w].bpmTags.length; b++) {
+        var bt = recs[w].bpmTags[b];
+        bt.el.classList.toggle('in', tempo && inRange(state.bpm, bt.b));
+      }
     }
     sections.forEach(function (s) {
       var n = 0;
@@ -1734,11 +1864,11 @@ html.dgf-wait .dgf::before {
     var parts = summaryParts();
     els.n.hidden = !parts.length;
     els.n.textContent = String(parts.length);
-    els.summary.textContent = parts.length ? parts.join(' · ') : 'price, year, genres';
+    els.summary.textContent = parts.length ? parts.join(' · ') : 'price, year, BPM, genres';
     els.summary.classList.toggle('off', set && !state.on);
     els.summary.title = els.summary.textContent;
-    var waiting = mineWaiting();
-    els.count.innerHTML = waiting ? 'loading your labels…' : live
+    var waiting = mineWaiting() || bpmWaiting();
+    els.count.innerHTML = waiting ? (mineWaiting() ? 'loading your labels…' : 'loading the BPM…') : live
       ? '<b>' + shown + '</b> of ' + recs.length
       : recs.length + ' record' + (recs.length === 1 ? '' : 's');
     els.onoff.hidden = !set;
@@ -1749,6 +1879,7 @@ html.dgf-wait .dgf::before {
     els.undo.hidden = !undoState;
     renderMine();
     renderGem();
+    renderBpm();
     renderChips();
     renderRules();
     renderPalette();
@@ -1808,6 +1939,29 @@ html.dgf-wait .dgf::before {
       'labels and related ones.';
   }
 
+  function renderBpm() {
+    if (BPM === null) { els.bpmnote.textContent = 'Loading the BPM…'; return; }
+    if (BPM === false) {
+      els.bpmnote.textContent = 'No BPM measured for this page yet: they are added by the ' +
+        'daily run (track_bpm.py), a few minutes after the page itself.';
+      return;
+    }
+    els.bpmnote.innerHTML = 'On this page <b>' + tracksBpm + '</b> of ' + tracksAll +
+      ' tracks have a BPM. It is measured from the shop’s own clip, or else from the ' +
+      '30-second preview Deezer has of the same track (YouTube’s sound can’t be measured); ' +
+      'a track Deezer doesn’t have gets none. ≈ marks a shaky reading. Point at a BPM to ' +
+      'see what was measured.';
+  }
+
+  function bpmText() {
+    var r = state.bpm, lo = r.min, hi = r.max, t = '';
+    if (lo != null && hi != null) t = Math.min(lo, hi) + '–' + Math.max(lo, hi) + ' BPM';
+    else if (lo != null) t = '≥ ' + lo + ' BPM';
+    else if (hi != null) t = '≤ ' + hi + ' BPM';
+    if (!r.unknown) t = t ? t + ' (measured)' : 'BPM measured';
+    return t;
+  }
+
   function summaryParts() {
     var out = [];
     if (state.mine) out.push(state.mine === 'related' ? 'my labels + related' : 'my labels');
@@ -1816,6 +1970,8 @@ html.dgf-wait .dgf::before {
     if (p) out.push(p);
     var y = rangeText(state.year, String, 'year known');
     if (y) out.push(y);
+    var b = bpmText();
+    if (b) out.push(b);
     var rules = liveRules();
     if (rules.length) out.push(formula(rules, false));
     return out;
@@ -1869,7 +2025,13 @@ html.dgf-wait .dgf::before {
         state.year.min === d.d && state.year.max === d.d + 9, d.n));
     });
     yearBox.innerHTML = yearChips.join('');
-    [['price', unknownPrice], ['year', unknownYear], ['gem', unknownCounts]].forEach(function (u) {
+    // Tempo in steps of five, as far as this page has them.
+    mount.querySelector('[data-chips="bpm"]').innerHTML = bpmBands.map(function (d) {
+      return chip('data-bmin="' + d.d + '" data-bmax="' + (d.d + 4) + '"', d.d + '–' + (d.d + 4),
+        state.bpm.min === d.d && state.bpm.max === d.d + 4, d.n);
+    }).join('');
+    [['price', unknownPrice], ['year', unknownYear], ['gem', unknownCounts],
+     ['bpm', BPM ? unknownBpm : 0]].forEach(function (u) {
       var box = mount.querySelector('[data-unknown="' + u[0] + '"]');
       // Without any of them on the page there is nothing to include or not.
       box.hidden = !u[1] && state[u[0]].unknown;
@@ -1944,7 +2106,7 @@ html.dgf-wait .dgf::before {
   } catch (err) {
     if (window.console) console.error('[digest] filter:', err);
   }
-  if (!started || !state || !mineWaiting()) root.classList.remove('dgf-wait');
+  if (!started || !state || !(mineWaiting() || bpmWaiting())) root.classList.remove('dgf-wait');
 })();
 </script><script>
 (function () {

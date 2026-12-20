@@ -1,1 +1,4 @@
 requests>=2.28,<3
+# track_bpm.py: the tempo of each track, measured from audio
+numpy>=1.26
+imageio-ffmpeg>=0.5

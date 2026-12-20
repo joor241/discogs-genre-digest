@@ -143,6 +143,16 @@ jobs:
           --out digest.html
           --player-dir docs/archive
 
+      - name: Measure the tracks' BPM
+        # docs/bpm/<day>.json: the tempo of each track on today's (and
+        # yesterday's) page, which the page shows and can filter on. See
+        # track_bpm.py. Optional on purpose: with Deezer or a shop down the
+        # page just has no BPM yet, and the next run catches up. The budget
+        # stops it starting new tracks after 25 minutes on a huge day.
+        continue-on-error: true
+        timeout-minutes: 40
+        run: python track_bpm.py --days 2 --budget 1500
+
       - name: Publish the player page
         # Serving Pages from main's docs/ folder means the dated archive just
         # lives in git, so nothing extra is needed to make old pages persist.

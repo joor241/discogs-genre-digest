@@ -999,6 +999,18 @@ playlists, SoundCloud likes and hearts here: see
 [labeldb/README.md](labeldb/README.md) (in Dutch). The pages fetch it when they
 open, so a new list reaches old pages too.
 
+**BPM.** Every track with a measured tempo shows it in its row (`124 BPM`), and
+the panel's **BPM** section filters on it: a range, or a five-BPM step like
+*120–124*, keeps the records with a track in it and lights those tracks up.
+The tempo is measured from audio by `track_bpm.py`, a step of the daily run
+right after the page is written: a shop's own clip is measured itself; for a
+YouTube video (whose sound a script can't get at) the same track is looked up
+on Deezer, and the 30-second preview Deezer has of it is measured, but only
+when artist, title and remix all fit. A track found nowhere gets no BPM, and
+`≈` marks a reading with a shaky beat. Point at a BPM to see what was
+measured. The results are `docs/bpm/<day>.json`, one per page;
+`python track_bpm.py --days 7` fills in the last week by hand.
+
 Published pages carry their own copy of the filter and the player. After
 changing either, `python repatch_pages.py` brings the pages already in `docs/`
 up to date; it touches only the code parts, never the records.
@@ -1124,7 +1136,7 @@ To test the email path too, also set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` and
 | File | Purpose |
 |---|---|
 | `discogs_genre_digest.py` | The whole thing. Config block at the top. |
-| `requirements.txt` | One dependency: `requests`. |
+| `requirements.txt` | `requests`, and for `track_bpm.py` `numpy` and `imageio-ffmpeg` (an ffmpeg for the runner). |
 | `.github/workflows/daily-digest.yml` | The daily schedule, the manual-run form, and publishing to `docs/`. |
 | `.gitignore` | Keeps `.env` and generated HTML out of git. |
 | `docs/settings.html` | The live [settings page](#the-settings-page--edit-everything-from-your-phone) — static, no build step. |
@@ -1134,3 +1146,5 @@ To test the email path too, also set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` and
 | `docs/labels.json` | The labels behind **Personal**. Written only from your pc (`labeldb/`). |
 | `labeldb/` | Builds `docs/labels.json` from Spotify, SoundCloud, hearts and the Discogs export. Your raw data stays in `labeldb/data/` (ignored by git). |
 | `repatch_pages.py` | Brings the filter and player in already published pages up to date. |
+| `track_bpm.py` | Measures each track's tempo into `docs/bpm/<day>.json` (daily run step). |
+| `docs/bpm/*.json` | The tempo of each page's tracks. Written by the workflow; pruned with the pages. |
