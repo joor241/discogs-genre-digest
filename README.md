@@ -983,6 +983,17 @@ and puts the reason above each one in a few small tags: `Spotify 12`,
 `3 artists shared with X` for a related label. In the panel, *My labels* keeps
 it to your own; *+ related* adds parent labels and sublabels, and labels that
 share artists with yours on Discogs. It combines with price, year and genres.
+Pointing at the tags (or tapping them) gives the whole story: which playlists
+or likes, which shared artists, how big the label is, and how many people have
+and want the record.
+
+**Gems** keeps the hidden gems: records few people have or want on Discogs
+(at most 100 haves and 100 wants by default), on a small label (at most 100
+releases). The three numbers are set in the panel. Records from shops other
+than Discogs have no counts; they stay in while *Also records without Discogs
+counts* is ticked. Each gem gets a gold `◆ gem` tag. Gems works with or
+without Personal.
+
 The list is `docs/labels.json`, built on your pc from your Spotify house
 playlists, SoundCloud likes and hearts here: see
 [labeldb/README.md](labeldb/README.md) (in Dutch). The pages fetch it when they

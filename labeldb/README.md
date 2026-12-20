@@ -14,7 +14,18 @@ Elke plaat die erdoor komt krijgt bovenaan een paar tags met de reden:
 
 In het paneel achter **Filter** kies je bij *Personal* tussen **My labels**
 (alleen je eigen labels) en **+ related** (ook familie en verwante labels).
-Personal combineert met prijs, jaar en genres.
+Personal combineert met prijs, jaar en genres. Wijs de tags aan (of tik erop)
+voor de hele uitleg: uit welke playlists of likes het label komt, welke
+artiesten het deelt met jouw label, hoe groot het label is, en hoeveel mensen
+de plaat hebben en zoeken op Discogs.
+
+**Gems** (naast Personal) houdt alleen de *hidden gems* over: platen die weinig
+mensen hebben en zoeken op Discogs (standaard hoogstens 100 haves en 100 wants),
+op een klein label (hoogstens 100 releases). De drie getallen stel je in het
+paneel in. Winkels buiten Discogs geven geen haves en wants: die platen tellen
+mee zolang *Also records without Discogs counts* aan staat. Een label waarvan
+de lijst de grootte niet kent, telt als klein. Zo'n plaat krijgt de gouden tag
+`◆ gem`. Gems werkt ook zonder Personal, dan op alle platen van de dag.
 
 ## Waar de lijst vandaan komt
 
@@ -42,7 +53,26 @@ nodig.
   - minstens 2 artiesten zowel daar als op jouw labels uitbrachten,
   - en het zelf vooral house/disco uitbrengt.
 
-  Parent- en sublabels van je labels komen er ook in.
+  Daarnaast komen er tot 2500 **kleine labels** in (hoogstens 50 releases,
+  minstens de helft house/disco): daar zitten de onbekende platen. Voor zo'n
+  klein label is 1 gedeelde artiest genoeg, als die artiest niet op meer dan 30
+  labels staat. Ze worden gerangschikt op het deel van hun artiesten dat ook op
+  jouw labels uitbracht: 1 van de 3 wint van 2 van de 40.
+
+  Parent- en sublabels van je labels komen er ook in, ook als ze maar een of
+  twee releases hebben (dan wel vooral house/disco).
+
+**Namen koppelen** gaat op de pagina zo, om naamgenoten te vermijden:
+
+- Bij een plaat van Discogs is de labelnaam exact. Die moet dan precies het
+  label uit de lijst zijn ("Release Records" is niet "Release Records (15)"),
+  of een naam die jouw eigen bronnen eraan gaven.
+- Andere winkels geven alleen een naam. Je eigen labels tellen dan gewoon mee;
+  een familie- of verwant label met een naam die meerdere Discogs-labels
+  dragen, niet.
+- Blijft er na het weglaten van woorden als "Records", "Label" of "UK" maar één
+  woord over ("Black Label Recs" wordt "black"), dan moeten de hele namen
+  gelijk zijn.
 
 Ruis valt eruit: DistroKid ("Records DK"), "Not On Label", self-releases,
 distributeurs, en labels die gewoon de artiestennaam zijn.

@@ -358,8 +358,41 @@ html.dgf-wait .dgf::before {
 .dgf-mine[aria-pressed="true"] { background: #15261b; color: #bfe8c9; border-color: #2f6a43; }
 .dgf-mine[hidden] { display: none; }
 .dgf-mynote { margin-top: 9px; }
-.dg-why { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 7px; }
+/* Hidden gems: gold, like the tag it puts on a record. */
+.dgf-gem {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: transparent; color: #b4b4bb; font-size: 13px;
+  border: 1px solid #26262b; border-radius: 6px; padding: 6px 10px;
+}
+.dgf-gem:hover { color: #e8e8ea; border-color: #3a3a44; }
+.dgf-gem[aria-pressed="true"] { background: #2a2410; color: #f0d68a; border-color: #6b5a22; }
+.dgf-gemrows {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin-top: 10px; color: #8a8a92;
+}
+.dgf-gemrows label { display: inline-flex; align-items: center; gap: 6px; }
+.dgf .dgf-gemrows input[type="number"] { width: 72px; }
+.dgf-gemnote { margin-top: 9px; }
+/* inline-flex: only the tags themselves open the explanation, not the empty
+   width beside them. */
+.dg-why {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: 100%;
+  margin: 0 0 7px; cursor: help; border-radius: 10px; outline: none;
+}
+.dg-why:focus-visible { box-shadow: 0 0 0 2px #3a6ea5; }
 .dg-why[hidden] { display: none; }
+.dg-tip {
+  position: absolute; z-index: 60; box-sizing: border-box; max-width: 380px;
+  background: #18181d; color: #cfcfd6; border: 1px solid #2e2e36; border-radius: 8px;
+  padding: 10px 12px; font-size: 12.5px; line-height: 1.45;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+}
+.dg-tip[hidden] { display: none; }
+.dg-tip p { margin: 0; }
+.dg-tip p + p { margin-top: 5px; }
+.dg-tip b { color: #ececf0; font-weight: 600; }
+.dg-tip .h { color: #ececf0; }
+.dg-tip .m { color: #85858e; font-size: 11.5px; }
 .dg-why span {
   font-size: 11.5px; line-height: 1.35; border-radius: 10px; padding: 2px 8px;
   background: #15261b; color: #bfe8c9;
@@ -367,9 +400,17 @@ html.dgf-wait .dgf::before {
 .dg-why .lb { background: transparent; color: #8a8a92; padding: 2px 2px 2px 0; }
 .dg-why .r { background: #1b2a40; color: #cfe2ff; }
 .dg-why .f { background: #261d38; color: #d9c8ff; }
+.dg-why .g { background: #2a2410; color: #f0d68a; }
+.dg-tip .gm { color: #f0d68a; }
 @media (max-width: 520px) {
   .dgf-summary { font-size: 12px; }
   .dgf-panel { padding: 12px 11px; }
+  /* Three buttons fill a phone's width: what is set, and the count, go on
+     a second line (the ::after is the line break). */
+  .dgf { min-height: 62px; }
+  .dgf-bar { flex-wrap: wrap; row-gap: 0; }
+  .dgf-bar::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+  .dgf-summary, .dgf-count, .dgf-onoff { order: 2; margin-top: 8px; }
 }
 </style><script>
 (function () {
@@ -1386,17 +1427,25 @@ html.dgf-wait .dgf::before {
                   bv: 1, gmbh: 1, uk: 1, us: 1, digital: 1, vinyl: 1 };
   var DISAMBIG = /\s*\(\d+\)\s*$/;
 
-  function nameKey(s) {
+  // labeldb.common.norm_name, as words.
+  function nameWords(s) {
     s = String(s || '').replace(DISAMBIG, '').trim();
     if (s.normalize) {
       s = s.normalize('NFKD').replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g, '');
     }
     s = s.toLowerCase().replace(/&/g, ' and ').replace(/['\u2019]/g, '');
-    var w = s.replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+    return s.replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+  }
+
+  function nameKey(s) {
+    var w = nameWords(s);
     while (w.length > 1 && GENERIC[w[w.length - 1]]) w.pop();
     if (w.length > 1 && w[0] === 'the') w.shift();
     return w.join(' ');
   }
+
+  // Not a label at all: a white label, a self-release.
+  var NOISE = /^(not on label|white label|unknown|unknown label|no label|none|self released|n a)$/;
 
   // null: still loading; false: not available; otherwise the parsed file.
   var LAB = null;
@@ -1446,50 +1495,252 @@ html.dgf-wait .dgf::before {
     return out;
   }
 
-  // The best entry for a record: own labels before family before related. A
-  // Discogs name with "(2)" only matches that very label, not a namesake.
-  // An entry's exact Discogs name is its "d", or its "n" when that is the
-  // same; "x" marks one known by name only, which any namesake matches.
-  function findMine(names) {
+  function sameText(a, b) { return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
+
+  // Does this entry stand for the label the page names? An entry's exact
+  // Discogs name is its "d", or its "n" when that is the same; "al" holds the
+  // other names your own sources gave it; "x" marks one known by name only.
+  // - A Discogs record names its label exactly: the entry has to be that very
+  //   label (or carry that name from your sources), not a namesake such as
+  //   "Release Records (15)" for "Release Records".
+  // - Other shops give only the name. One of your own labels is trusted; a
+  //   family or related label that several Discogs labels are named after
+  //   ("am") is left out, since there is no telling which one it is.
+  // - A key of one word left after dropping "Records", "Label", "UK" and the
+  //   like ("black" from "Black Label Recs") needs the whole names to agree.
+  function fits(entry, name, key, discogs) {
+    var exact = entry.x ? null : entry.d || entry.n, al = entry.al || [], i;
+    if (discogs && exact) {
+      if (sameText(name, exact)) return true;
+      for (i = 0; i < al.length; i++) if (sameText(name, al[i])) return true;
+      return false;
+    }
+    if (entry.t === 'c' && !entry.x) return true;
+    if (entry.am) return false;
+    if (key.indexOf(' ') !== -1) return true;
+    var full = nameWords(name).join(' ');
+    if (nameWords(entry.n).join(' ') === full) return true;
+    for (i = 0; i < al.length; i++) if (nameWords(al[i]).join(' ') === full) return true;
+    return false;
+  }
+
+  // The best entry for a record: own labels before family before related.
+  // A key can stand for several labels: they come best kind first.
+  function findMine(names, discogs) {
     var best = null;
     for (var i = 0; i < names.length; i++) {
-      var idx = LAB.keys[nameKey(names[i])];
-      if (idx == null) continue;
-      var entry = LAB.labels[idx];
-      if (!entry) continue;
-      var exact = entry.x ? null : entry.d || entry.n;
-      if (exact && DISAMBIG.test(names[i]) && exact !== names[i]) continue;
-      if (!best || PRIO[entry.t] < PRIO[best.entry.t]) best = { entry: entry, name: names[i] };
+      if (NOISE.test(nameWords(names[i]).join(' '))) continue;
+      var key = nameKey(names[i]), v = LAB.keys[key];
+      var list = v == null ? [] : typeof v === 'number' ? [v] : v;
+      for (var j = 0; j < list.length; j++) {
+        var entry = LAB.labels[list[j]];
+        if (!entry || !fits(entry, names[i], key, discogs)) continue;
+        if (!best || PRIO[entry.t] < PRIO[best.entry.t]) best = { entry: entry, name: names[i] };
+        break;
+      }
     }
     return best;
   }
 
-  // One row of small tags: the label, then where it comes from. Hovering a
-  // tag says the same in words.
+  function plural(v, one, many) { return v + ' ' + (v === 1 ? one : many); }
+
+  // One row of small tags: the label, then where it comes from. Hovering the
+  // row (or tapping it) opens the longer story, whyLong() below.
   function whyHtml(m) {
     var e = m.entry;
-    function tag(cls, text, title) {
-      return '<span' + (cls ? ' class="' + cls + '"' : '') + ' title="' + esc(title) + '">' +
-        esc(text) + '</span>';
+    function tag(cls, text) {
+      return '<span' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(text) + '</span>';
     }
-    function n(v, one, many) { return v + ' ' + (v === 1 ? one : many); }
-    var out = tag('lb', e.n, e.y && e.y[0]
-      ? 'In your collection since ' + e.y[0] + (e.y[1] && e.y[1] !== e.y[0] ? ', last added ' + e.y[1] : '')
-      : 'Label');
+    var out = tag('lb', e.n);
     if (e.t === 'c') {
-      if (e.sp) out += tag('', 'Spotify ' + e.sp, n(e.sp, 'track', 'tracks') + ' in your Spotify house playlists');
-      if (e.sc) out += tag('', 'SoundCloud ' + e.sc, n(e.sc, 'like', 'likes') + ' on SoundCloud');
-      if (e.h) out += tag('', '♥ ' + e.h, n(e.h, 'record', 'records') + ' you hearted here');
+      if (e.sp) out += tag('', 'Spotify ' + e.sp);
+      if (e.sc) out += tag('', 'SoundCloud ' + e.sc);
+      if (e.h) out += tag('', '♥ ' + e.h);
     } else if (e.t === 'f') {
-      out += tag('f', (e.rel === 'sub' ? 'Sublabel of ' : 'Parent of ') + e.of,
-        'Discogs lists it as ' + (e.rel === 'sub' ? 'a sublabel of ' : 'the parent label of ') +
-        e.of + ', one of your labels');
+      out += tag('f', (e.rel === 'sub' ? 'Sublabel of ' : 'Parent of ') + e.of);
     } else {
-      out += tag('r', n(e.a, 'artist', 'artists') + ' shared with ' + e.via,
-        n(e.a, 'artist has', 'artists have') + ' released on both this label and ' + e.via +
-        ' (Discogs)' + (e.s > e.a ? '; ' + e.s + ' shared with your labels in all' : ''));
+      out += tag('r', plural(e.a, 'artist', 'artists') + ' shared with ' + e.via);
     }
-    return out;
+    // Shown by apply() while the record is a hidden gem (see isGem).
+    return out + '<span class="g" hidden>◆ gem</span>';
+  }
+
+  // The own label an explanation names ("8 artists shared with Fresh Meat"):
+  // of the labels under that key, the one of yours with that very name.
+  function ownNamed(name) {
+    var v = LAB.keys[nameKey(name)], list = v == null ? [] : typeof v === 'number' ? [v] : v;
+    var first = null;
+    for (var i = 0; i < list.length; i++) {
+      var x = LAB.labels[list[i]];
+      if (!x || x.t !== 'c') continue;
+      if (sameText(x.n, name) || (x.d && sameText(x.d, name))) return x;
+      first = first || x;
+    }
+    return first;
+  }
+
+  // The longer story behind a record's tags: which of your things put the
+  // label in, for family and related labels how they connect to yours, and
+  // how known the record and its label are.
+  function whyLong(rec) {
+    var m = rec.mine, e = m.entry, out = [];
+    function p(html, cls) { out.push('<p' + (cls ? ' class="' + cls + '"' : '') + '>' + html + '</p>'); }
+    function b(s) { return '<b>' + esc(s) + '</b>'; }
+    function list(names) {
+      names = names.map(esc);
+      return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+    }
+    function sources(x) {
+      var s = [];
+      if (x.sp) s.push(plural(x.sp, 'Spotify track', 'Spotify tracks'));
+      if (x.sc) s.push(plural(x.sc, 'SoundCloud like', 'SoundCloud likes'));
+      if (x.h) s.push(plural(x.h, 'heart', 'hearts') + ' here');
+      return s.join(', ');
+    }
+    // "X is one of your labels: 26 Spotify tracks, 1 SoundCloud like."
+    function yours(name) {
+      var x = ownNamed(name);
+      return x && sources(x) ? b(name) + ' is one of your labels: ' + sources(x) + '.' : '';
+    }
+    function itself(x) {
+      return x.nr ? 'The label itself: ' + plural(x.nr, 'release', 'releases') + ' on Discogs, ' +
+        Math.min(100, x.hd) + '% of them house or disco.' : '';
+    }
+    if (e.t === 'c') {
+      p(b(e.n) + ' is one of your labels.', 'h');
+      if (e.sp) {
+        p('<b>Spotify</b>: ' + plural(e.sp, 'track', 'tracks') + ' on this label' +
+          (e.pl ? ', in ' + e.pl + ' of your house playlists' : '') + '.');
+      }
+      if (e.sc) {
+        var how = [], scm = e.scm || {};
+        if (scm.acc) how.push(scm.acc + ' posted by the label’s own account');
+        if (scm.rel) how.push(scm.rel + ' matched to its release on Discogs');
+        if (scm.fld) how.push(scm.fld + ' with the label named on the track');
+        p('<b>SoundCloud</b>: ' + plural(e.sc, 'like', 'likes') + (how.length ? ' (' + how.join(', ') + ')' : '') + '.');
+      }
+      if (e.h) p('<b>Here</b>: you gave a heart to ' + plural(e.h, 'record', 'records') + ' on this label.');
+      if (e.y && e.y[0]) {
+        p('First added ' + e.y[0] + (e.y[1] && e.y[1] !== e.y[0] ? ', most recently ' + e.y[1] : '') + '.', 'm');
+      }
+      if (e.x) p('Matched on the name alone: Discogs has more than one label called this.', 'm');
+    } else if (e.t === 'f') {
+      p(b(e.n) + ' is family of one of your labels.', 'h');
+      p('Discogs lists it as ' + (e.rel === 'sub' ? 'a sublabel of ' : 'the parent label of ') + b(e.of) + '.');
+      var y = yours(e.of);
+      if (y) p(y);
+    } else {
+      p(b(e.n) + ' is related to your labels.', 'h');
+      if (e.a === 1 && e.ex && e.ex.length) {
+        p(b(e.ex[0]) + ' has released on both this label and ' + b(e.via) + '.');
+      } else {
+        p(plural(e.a, 'artist has', 'artists have') + ' released on both this label and ' + b(e.via) +
+          (e.ex && e.ex.length ? ', among them ' + list(e.ex) : '') + '.');
+      }
+      var y2 = yours(e.via);
+      if (y2) p(y2);
+      if (e.s > e.a) p('In all, ' + e.s + ' of its artists also released on your labels.');
+    }
+    if (itself(e)) p(itself(e), 'm');
+    var gem = gemStory(rec);
+    if (gem) p(gem[0], gem[1]);
+    if (m.name && m.name !== e.n && m.name !== e.d) {
+      p('On this record the label reads “' + esc(m.name) + '”.', 'm');
+    }
+    return out.join('');
+  }
+
+  // How known the record is: its Discogs counts, and whether that (with the
+  // size of its label) makes it a hidden gem.
+  function gemStory(rec) {
+    var counted = rec.have != null || rec.want != null;
+    var counts = counted ? plural(rec.have || 0, 'person has', 'people have') + ' it on Discogs and ' +
+      plural(rec.want || 0, 'wants', 'want') + ' it' : '';
+    if (!isGem(rec)) return counted ? [counts.charAt(0).toUpperCase() + counts.slice(1) + '.', 'm'] : null;
+    // The label's size is told just above, by itself().
+    return ['<b class="gm">◆ Hidden gem</b>: ' + (counted ? 'only ' + counts
+      : (labelSize(rec) ? 'a small label' : 'a label little is known about') +
+        ', and this shop gives no Discogs counts') + '.', ''];
+  }
+
+  // ---- the longer story, on hover (mouse), focus (keyboard) or tap ----
+
+  var tip = null, tipRow = null, tipPinned = false;
+
+  function tipShow(row, pin) {
+    var rec = recs[+row.getAttribute('data-i')];
+    if (!rec || !rec.mine) return;
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.className = 'dg-tip';
+      tip.id = 'dg-tip';
+      tip.setAttribute('role', 'tooltip');
+      document.body.appendChild(tip);
+    }
+    if (tipRow && tipRow !== row) tipRow.removeAttribute('aria-describedby');
+    tip.innerHTML = whyLong(rec);
+    tip.hidden = false;
+    tipRow = row;
+    tipPinned = !!pin;
+    row.setAttribute('aria-describedby', 'dg-tip');
+    // Under the tags, kept inside the window on a narrow phone.
+    var view = document.documentElement.clientWidth, r = row.getBoundingClientRect();
+    var w = Math.min(380, view - 16);
+    tip.style.maxWidth = w + 'px';
+    tip.style.left = (Math.max(8, Math.min(r.left, view - w - 8)) + window.pageXOffset) + 'px';
+    tip.style.top = (r.bottom + 6 + window.pageYOffset) + 'px';
+  }
+
+  function tipHide() {
+    if (tip) tip.hidden = true;
+    if (tipRow) tipRow.removeAttribute('aria-describedby');
+    tipRow = null;
+    tipPinned = false;
+  }
+
+  function wireTips() {
+    function rowOf(t) { return t && t.closest ? t.closest('.dg-why') : null; }
+    document.addEventListener('pointerover', function (ev) {
+      if (ev.pointerType !== 'mouse' || tipPinned) return;
+      var row = rowOf(ev.target);
+      if (row && row !== tipRow) tipShow(row, false);
+    });
+    document.addEventListener('pointerout', function (ev) {
+      if (ev.pointerType !== 'mouse' || tipPinned || !tipRow) return;
+      if (ev.relatedTarget && tipRow.contains(ev.relatedTarget)) return;
+      if (rowOf(ev.target) === tipRow) tipHide();
+    });
+    // A tap (or click) keeps it open until the next tap, anywhere.
+    document.addEventListener('click', function (ev) {
+      var row = rowOf(ev.target);
+      if (row) {
+        if (row === tipRow && tipPinned) tipHide(); else tipShow(row, true);
+      } else if (tipRow && !(tip && tip.contains(ev.target))) {
+        tipHide();
+      }
+    });
+    document.addEventListener('focusin', function (ev) {
+      var row = rowOf(ev.target);
+      if (row === ev.target && row !== tipRow) tipShow(row, false);
+    });
+    document.addEventListener('focusout', function (ev) {
+      if (ev.target === tipRow && !tipPinned) tipHide();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { tipHide(); return; }
+      var row = rowOf(ev.target);
+      if (row === ev.target && (ev.key === 'Enter' || ev.key === ' ')) {
+        ev.preventDefault();
+        if (tipPinned && row === tipRow) tipHide(); else tipShow(row, true);
+      }
+    });
+    // Only a change of width moves things: on a phone the height changes all
+    // the time while scrolling (the address bar folds away).
+    var lastW = document.documentElement.clientWidth;
+    window.addEventListener('resize', function () {
+      var w = document.documentElement.clientWidth;
+      if (w !== lastW) { lastW = w; tipHide(); }
+    });
   }
 
   function mineAllowed(rec) {
@@ -1499,17 +1750,22 @@ html.dgf-wait .dgf::before {
   function labelsLoaded(data) {
     LAB = data || false;
     if (LAB) {
-      recs.forEach(function (rec) {
-        rec.mine = rec.labels.length ? findMine(rec.labels) : null;
+      recs.forEach(function (rec, i) {
+        rec.mine = rec.labels.length ? findMine(rec.labels, rec.discogs) : null;
         if (!rec.mine) return;
         var why = document.createElement('div');
         why.className = 'dg-why';
         why.hidden = true;
+        why.tabIndex = 0;
+        why.setAttribute('role', 'button');
+        why.setAttribute('data-i', String(i));
         why.innerHTML = whyHtml(rec.mine);
         var body = rec.el.querySelector('.body') || rec.el;
         body.insertBefore(why, body.firstChild);
         rec.why = why;
+        rec.gemTag = why.querySelector('.g');
       });
+      wireTips();
     }
     apply();
     root.classList.remove('dgf-wait');
@@ -1536,6 +1792,24 @@ html.dgf-wait .dgf::before {
     return rate && isFinite(value) ? Math.round(value * rate * 100) / 100 : null;
   }
 
+  // A Discogs listing, rather than one of the other shops: its label is the
+  // exact Discogs name, and it has Have/Want counts.
+  function fromDiscogs(el) {
+    var link = el.querySelector('.title a');
+    return !!link && /discogs\.com/.test(link.getAttribute('href') || '');
+  }
+
+  // "Have 1,234 · Want 56" in the fine print: Discogs listings only.
+  function readCounts(el) {
+    var c = el.querySelector('.fineprint .community');
+    var text = c ? c.textContent : '';
+    function n(word) {
+      var m = new RegExp(word + '\\s+([\\d,.]+)').exec(text);
+      return m ? parseInt(m[1].replace(/[,.]/g, ''), 10) : null;
+    }
+    return { have: n('Have'), want: n('Want') };
+  }
+
   function readYear(el) {
     if (el.hasAttribute('data-year')) {
       var y = parseInt(el.getAttribute('data-year'), 10);
@@ -1543,8 +1817,7 @@ html.dgf-wait .dgf::before {
     }
     // Older pages: only a Discogs record's fine print ends in its year
     // ("Label - catno - 1995"); for the shops that last part is a catno.
-    var link = el.querySelector('.title a');
-    if (!link || !/discogs\.com/.test(link.getAttribute('href') || '')) return null;
+    if (!fromDiscogs(el)) return null;
     var fp = el.querySelector('.fineprint');
     var first = fp && fp.firstChild;
     if (!first || first.nodeType !== 3) return null;
@@ -1580,8 +1853,10 @@ html.dgf-wait .dgf::before {
         continue;
       }
       if (!el.classList.contains('rec')) continue;
+      var counts = readCounts(el);
       var rec = { el: el, price: readPrice(el), year: readYear(el), tags: {}, ok: true,
-                  labels: readLabels(el), mine: null, why: null };
+                  labels: readLabels(el), discogs: fromDiscogs(el), mine: null, why: null,
+                  gemTag: null, have: counts.have, want: counts.want };
       var names = readTags(el);
       for (var i = 0; i < names.length; i++) rec.tags[norm(names[i])] = names[i];
       recs.push(rec);
@@ -1597,8 +1872,15 @@ html.dgf-wait .dgf::before {
   // mine: '' (off), 'mine' (only labels you collect) or 'related' (those,
   // their parent labels and sublabels, and labels sharing their artists).
   // mineLast is what the Personal button turns back on.
+  // gem: Hidden gems, records few people know (see isGem). have, want and
+  // label are the most allowed (null: any); unknown lets records without
+  // Discogs counts through.
+  var GEM_DEFAULT = { have: 100, want: 100, label: 100 };
+
   function blank() {
     return { v: 1, on: true, mine: '', mineLast: 'related',
+             gem: { on: false, have: GEM_DEFAULT.have, want: GEM_DEFAULT.want,
+                    label: GEM_DEFAULT.label, unknown: true },
              price: { min: null, max: null, unknown: true },
              year: { min: null, max: null, unknown: true },
              genre: { join: 'and', rules: [] } };
@@ -1616,6 +1898,13 @@ html.dgf-wait .dgf::before {
     s.on = raw.on !== false;
     s.mine = raw.mine === 'mine' || raw.mine === 'related' ? raw.mine : '';
     s.mineLast = raw.mineLast === 'mine' ? 'mine' : 'related';
+    var gm = raw.gem || {};
+    s.gem.on = gm.on === true;
+    s.gem.unknown = gm.unknown !== false;
+    ['have', 'want', 'label'].forEach(function (k) {
+      // Emptied on purpose is null (any); never set is the default.
+      if (k in gm) s.gem[k] = num(gm[k]);
+    });
     ['price', 'year'].forEach(function (k) {
       var r = raw[k] || {};
       s[k] = { min: num(r.min), max: num(r.max), unknown: r.unknown !== false };
@@ -1641,7 +1930,8 @@ html.dgf-wait .dgf::before {
   function rangeSet(r) { return r.min != null || r.max != null || !r.unknown; }
   function liveRules() { return state.genre.rules.filter(function (r) { return r.tags.length; }); }
   function hasCriteria() {
-    return !!state.mine || rangeSet(state.price) || rangeSet(state.year) || liveRules().length > 0;
+    return !!state.mine || state.gem.on || rangeSet(state.price) || rangeSet(state.year) ||
+      liveRules().length > 0;
   }
   function isLive() { return state.on && hasCriteria(); }
 
@@ -1684,10 +1974,35 @@ html.dgf-wait .dgf::before {
     return LAB !== null && mineAllowed(rec);
   }
 
-  function mineWaiting() { return isLive() && !!state.mine && LAB === null; }
+  // Hidden gems wait for labels.json too: it holds the size of the labels.
+  function mineWaiting() { return isLive() && (!!state.mine || state.gem.on) && LAB === null; }
+
+  // ---- hidden gems ----
+
+  // Releases of the record's label on Discogs, when labels.json knows them.
+  function labelSize(rec) { return rec.mine && rec.mine.entry.nr ? rec.mine.entry.nr : null; }
+
+  // A record few people know: at most so many people have it and want it on
+  // Discogs, on a label with at most so many releases. Shops other than
+  // Discogs give no counts: those records count when "unknown" is ticked. A
+  // label labels.json has no size for counts as small: little being known
+  // about it is just what a hidden gem has.
+  function isGem(rec) {
+    var g = state.gem, nr = labelSize(rec);
+    if (rec.have == null && rec.want == null) {
+      if (!g.unknown) return false;
+    } else if ((g.have != null && rec.have != null && rec.have > g.have) ||
+               (g.want != null && rec.want != null && rec.want > g.want)) {
+      return false;
+    }
+    return g.label == null || nr == null || nr <= g.label;
+  }
+
+  function gemOk(rec) { return LAB !== null && isGem(rec); }
 
   function matches(rec, rules) {
     if (!mineOk(rec)) return false;
+    if (state.gem.on && !gemOk(rec)) return false;
     if (rangeSet(state.price) && !inRange(state.price, rec.price)) return false;
     if (rangeSet(state.year) && !inRange(state.year, rec.year)) return false;
     return genreOk(rec, rules);
@@ -1697,7 +2012,7 @@ html.dgf-wait .dgf::before {
 
   var data, recs, sections, state, mount, els, active = 0, showAll = false;
   var tagList = [], tagByKey = {}, decades = [], priceRange = null;
-  var unknownPrice = 0, unknownYear = 0, thisYear = new Date().getFullYear();
+  var unknownPrice = 0, unknownYear = 0, unknownCounts = 0, thisYear = new Date().getFullYear();
 
   function start() {
     data = readPage();
@@ -1734,6 +2049,7 @@ html.dgf-wait .dgf::before {
       else { lo = lo == null ? rec.price : Math.min(lo, rec.price); hi = hi == null ? rec.price : Math.max(hi, rec.price); }
       if (rec.year == null) unknownYear++;
       else { var d = Math.floor(rec.year / 10) * 10; byDecade[d] = (byDecade[d] || 0) + 1; }
+      if (rec.have == null && rec.want == null) unknownCounts++;
     });
     for (var k in counts) {
       // Shown the way most of the page writes it, capitals first: clone.nl's
@@ -1760,6 +2076,13 @@ html.dgf-wait .dgf::before {
     'aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 9l5 6 5-6z"/></svg>';
   var ICON_SPARK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" ' +
     'focusable="false"><path fill="currentColor" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg>';
+  var ICON_GEM = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" ' +
+    'focusable="false"><path fill="currentColor" d="M7 3h10l5 6.5L12 21 2 9.5z"/></svg>';
+
+  function gemInput(key, label) {
+    return '<input type="number" inputmode="numeric" min="0" step="1" data-f="gem.' + key +
+      '" placeholder="any" aria-label="' + label + '">';
+  }
 
   function rangeInputs(key, unit, step) {
     function box(which, ph) {
@@ -1785,6 +2108,9 @@ html.dgf-wait .dgf::before {
         '<button type="button" class="dgf-mine" aria-pressed="false" ' +
           'title="Only records on your labels, with the reason on each">' +
           ICON_SPARK + '<span>Personal</span></button>' +
+        '<button type="button" class="dgf-gem" aria-pressed="false" ' +
+          'title="Only records few people have or want, on small labels">' +
+          ICON_GEM + '<span>Gems</span></button>' +
         '<span class="dgf-summary"></span>' +
         '<span class="dgf-count" aria-live="polite"></span>' +
         '<button type="button" class="dgf-onoff" hidden></button>' +
@@ -1795,6 +2121,19 @@ html.dgf-wait .dgf::before {
           '<button type="button" data-v="mine">My labels</button>' +
           '<button type="button" data-v="related">+ related</button></span>' +
           '<p class="dgf-hint dgf-mynote"></p>' +
+        '</section>' +
+        '<section class="dgf-sec"><h3>Hidden gems</h3>' +
+          '<span class="dgf-seg" data-seg="gem"><button type="button" data-v="">Off</button>' +
+          '<button type="button" data-v="on">On</button></span>' +
+          '<div class="dgf-gemrows">' +
+            '<label>At most ' + gemInput('have', 'Most haves') + ' haves</label>' +
+            '<label>and ' + gemInput('want', 'Most wants') + ' wants on Discogs,</label>' +
+            '<label>on a label with at most ' + gemInput('label', 'Most releases of the label') +
+              ' releases</label>' +
+          '</div>' +
+          '<label class="dgf-check" data-unknown="gem"><input type="checkbox" data-f="gem.unknown">' +
+          '<span>Also records without Discogs counts</span><span class="c"></span></label>' +
+          '<p class="dgf-hint dgf-gemnote"></p>' +
         '</section>' +
         '<section class="dgf-sec"><h3>Price</h3>' + rangeInputs('price', '€', 'any') +
           '<div class="dgf-chips" data-chips="price"></div>' +
@@ -1837,7 +2176,9 @@ html.dgf-wait .dgf::before {
       palette: mount.querySelector('.dgf-palette'), more: mount.querySelector('.dgf-more'),
       empty: mount.querySelector('.dgf-empty'), undo: mount.querySelector('[data-act="undo"]'),
       mine: mount.querySelector('.dgf-mine'), mineSeg: mount.querySelector('[data-seg="mine"]'),
-      mynote: mount.querySelector('.dgf-mynote')
+      mynote: mount.querySelector('.dgf-mynote'),
+      gem: mount.querySelector('.dgf-gem'), gemSeg: mount.querySelector('[data-seg="gem"]'),
+      gemnote: mount.querySelector('.dgf-gemnote')
     };
     mount.addEventListener('click', onClick);
     mount.addEventListener('input', onInput);
@@ -1865,6 +2206,8 @@ html.dgf-wait .dgf::before {
     if (!f) return;
     undoState = null;
     var parts = f.split('.'), group = state[parts[0]];
+    // Changing what makes a gem means you want to see them.
+    if (parts[0] === 'gem') { group.on = true; state.on = true; }
     if (parts[1] === 'unknown') {
       group.unknown = t.checked;
       apply();
@@ -1910,6 +2253,12 @@ html.dgf-wait .dgf::before {
       apply();
       return;
     }
+    if (btn === els.gem) {
+      if (state.gem.on && state.on) state.gem.on = false;
+      else { state.gem.on = true; state.on = true; }
+      apply();
+      return;
+    }
     if (act === 'add') {
       var rules = state.genre.rules;
       if (!rules.length || rules[rules.length - 1].tags.length) rules.push({ mode: 'any', tags: [] });
@@ -1922,6 +2271,12 @@ html.dgf-wait .dgf::before {
     if (seg === 'mine') {
       state.mine = btn.getAttribute('data-v');
       if (state.mine) { state.mineLast = state.mine; state.on = true; }
+      apply();
+      return;
+    }
+    if (seg === 'gem') {
+      state.gem.on = btn.getAttribute('data-v') === 'on';
+      if (state.gem.on) state.on = true;
       apply();
       return;
     }
@@ -1986,6 +2341,7 @@ html.dgf-wait .dgf::before {
 
   function apply() {
     clearTimeout(typing);
+    tipHide();
     var live = isLive(), rules = liveRules(), shown = 0;
     for (var i = 0; i < recs.length; i++) {
       recs[i].ok = !live || matches(recs[i], rules);
@@ -1996,6 +2352,7 @@ html.dgf-wait .dgf::before {
     var why = live && !!state.mine && !!LAB;
     for (var w = 0; w < recs.length; w++) {
       if (recs[w].why) recs[w].why.hidden = !(why && recs[w].ok && mineAllowed(recs[w]));
+      if (recs[w].gemTag) recs[w].gemTag.hidden = !isGem(recs[w]);
     }
     sections.forEach(function (s) {
       var n = 0;
@@ -2037,6 +2394,7 @@ html.dgf-wait .dgf::before {
     els.empty.hidden = waiting || !(live && shown === 0);
     els.undo.hidden = !undoState;
     renderMine();
+    renderGem();
     renderChips();
     renderRules();
     renderPalette();
@@ -2069,12 +2427,37 @@ html.dgf-wait .dgf::before {
       ' Spotify house playlists, ' + (f.soundcloud_likes || 0) + ' SoundCloud likes and your ♥ here; ' +
       'related (' + ((c.family || 0) + (c.related || 0)) + ') are their parent labels and sublabels, ' +
       'and labels that share artists with them on Discogs.' +
-      (LAB.built ? ' Updated ' + esc(LAB.built) + '.' : '');
+      (LAB.built ? ' Updated ' + esc(LAB.built) + '.' : '') +
+      ' Point at (or tap) the tags on a record for the full reason.';
+  }
+
+  function renderGem() {
+    els.gem.setAttribute('aria-pressed', state.gem.on && state.on ? 'true' : 'false');
+    var segs = els.gemSeg.querySelectorAll('button');
+    for (var s = 0; s < segs.length; s++) {
+      var on = segs[s].getAttribute('data-v') === 'on';
+      segs[s].setAttribute('aria-pressed', on === state.gem.on ? 'true' : 'false');
+    }
+    var n = 0, mine = 0;
+    if (LAB !== null) {
+      for (var i = 0; i < recs.length; i++) {
+        if (!isGem(recs[i])) continue;
+        n++;
+        if (recs[i].mine) mine++;
+      }
+    }
+    els.gemnote.innerHTML = (LAB === null ? 'Counting… ' : 'On this page: <b>' + n + '</b>' +
+      (LAB ? ', <b>' + mine + '</b> of them on your labels or related ones' : '') + '. ') +
+      'Haves are the people who own a record on Discogs, wants the people looking for it: few ' +
+      'of both, on a small label, means few know it. A label your list has no size for counts ' +
+      'as small, since little is known about it. Turn Personal on as well for the gems on your ' +
+      'labels and related ones.';
   }
 
   function summaryParts() {
     var out = [];
     if (state.mine) out.push(state.mine === 'related' ? 'my labels + related' : 'my labels');
+    if (state.gem.on) out.push('hidden gems');
     var p = rangeText(state.price, money, 'priced');
     if (p) out.push(p);
     var y = rangeText(state.year, String, 'year known');
@@ -2132,7 +2515,7 @@ html.dgf-wait .dgf::before {
         state.year.min === d.d && state.year.max === d.d + 9, d.n));
     });
     yearBox.innerHTML = yearChips.join('');
-    [['price', unknownPrice], ['year', unknownYear]].forEach(function (u) {
+    [['price', unknownPrice], ['year', unknownYear], ['gem', unknownCounts]].forEach(function (u) {
       var box = mount.querySelector('[data-unknown="' + u[0] + '"]');
       // Without any of them on the page there is nothing to include or not.
       box.hidden = !u[1] && state[u[0]].unknown;

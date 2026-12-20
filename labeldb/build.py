@@ -47,6 +47,15 @@ RELATED_MIN_ARTISTS = 2
 RELATED_MIN_DANCE_SHARE = 0.3
 RELATED_MAX = 1500
 FAMILY_MIN_RELEASES = 3
+# Small labels, where the hidden gems are: too little on Discogs for the
+# rules above (3 releases, 2 shared artists). For a label this small one
+# shared artist is enough, if that artist is not on every label, and the
+# label has to be mostly house or disco. Ranked by the share of its artists
+# that are yours: 1 of 3 beats 2 of 40.
+SMALL_RELEASES = 50
+SMALL_MIN_DANCE_SHARE = 0.5
+SMALL_ARTIST_MAX_LABELS = 30
+SMALL_MAX = 2500
 # A label of yours this big that is hardly house or disco is a major or a
 # catch-all (Columbia, Atlantic, Virgin: Spotify names them for many a house
 # reissue). It would match every pop 12" in the shops, so it is left out.
@@ -114,6 +123,9 @@ class Discogs:
 
     def elec(self, lid):
         return self._get(self.l_elec, lid)
+
+    def artist_releases(self, aid):
+        return self._get(self.a_n, aid)
 
     def name(self, lid):
         return self.labels.get(lid, ("",))[0]
@@ -297,7 +309,10 @@ class Collection:
         self.items: dict[str, dict] = {}       # "id:123" or "key:quirk" -> entry
 
     def add(self, raw: str, source: str, when: float, artists: list[str],
-            lid: int = 0, item_id: str = "") -> None:
+            lid: int = 0, item_id: str = "", group: str = "", method: str = "") -> None:
+        """group: the playlist a Spotify track sits in; method: how a
+        SoundCloud like was tied to this label. Both only for the explanation
+        on the page."""
         raw = (raw or "").strip()
         if not raw and not lid:
             return
@@ -316,7 +331,12 @@ class Collection:
         if not e:
             e = self.items[k] = {"lid": lid, "name": self.d.name(lid) if lid else raw,
                                  "aliases": set(), "src": defaultdict(set),
-                                 "first": None, "last": None, "guess": 0}
+                                 "first": None, "last": None, "guess": 0,
+                                 "groups": set(), "methods": defaultdict(set)}
+        if group:
+            e["groups"].add(group)
+        if method:
+            e["methods"][method].add(item_id)
         # The biggest namesake, only to tell whether the name is a major's.
         if guess and not e["guess"]:
             e["guess"] = guess
@@ -356,16 +376,17 @@ def collect(d: Discogs, chosen: dict[str, bool]) -> tuple[Collection, dict]:
     stats = Counter()
     # Spotify
     tracks = load_json(sp_mod.TRACKS_JSON, {}) or {}
+    # Every row, also a track that sits in several playlists: it counts once
+    # (by track id), but each playlist it is in is remembered.
     seen = set()
     for r in tracks.get("rows") or []:
         if not chosen.get(r["playlist_id"]):
             continue
         stats["spotify_rows"] += 1
-        if r["track_id"] in seen:
-            continue
         seen.add(r["track_id"])
         col.add(r.get("label", ""), "sp", (r.get("added") or 0) / 1000,
-                (r.get("artists") or []) + (r.get("album_artists") or []), item_id=r["track_id"])
+                (r.get("artists") or []) + (r.get("album_artists") or []),
+                item_id=r["track_id"], group=r["playlist_id"])
     stats["spotify_tracks"] = len(seen)
     stats["spotify_playlists"] = sum(1 for v in chosen.values() if v)
     # SoundCloud
@@ -378,7 +399,7 @@ def collect(d: Discogs, chosen: dict[str, bool]) -> tuple[Collection, dict]:
         iid = str(like["id"])
         lid = d.sc_label.get(like.get("uploader_permalink", ""))
         if lid:
-            col.add("", "sc", when, artists, lid=lid, item_id=iid)
+            col.add("", "sc", when, artists, lid=lid, item_id=iid, method="acc")
             stats["sc_by_account"] += 1
             continue
         m = rf.get(iid)
@@ -386,13 +407,13 @@ def collect(d: Discogs, chosen: dict[str, bool]) -> tuple[Collection, dict]:
             labs = [x for x in discogs_release_labels(d, m["release_id"])
                     if x[0] and not x[1].lower().startswith("not on label")]
             if labs:
-                col.add(labs[0][1], "sc", when, artists, lid=labs[0][0], item_id=iid)
+                col.add(labs[0][1], "sc", when, artists, lid=labs[0][0], item_id=iid, method="rel")
                 stats["sc_by_release_finder"] += 1
                 continue
         raw = like.get("label_name") or like.get("publisher") or \
             label_from_line(like.get("p_line", "")) or label_from_line(like.get("c_line", ""))
         if raw and not is_noise_label(raw, artists):
-            col.add(raw, "sc", when, artists, item_id=iid)
+            col.add(raw, "sc", when, artists, item_id=iid, method="fld")
             stats["sc_by_field"] += 1
     # Hearts on digest pages
     likes = load_json(DOCS / "likes.json", {}) or {}
@@ -427,7 +448,8 @@ def related(d: Discogs, core: dict[int, float]) -> dict[int, dict]:
     and artist in Python this took minutes."""
     lab, art = d.bl_key, d.bl_val
     n_art = int(art.max()) + 1
-    size = np.bincount(lab)                   # artists per label (pairs are unique)
+    n_lab = int(lab.max()) + 1
+    size = np.bincount(lab, minlength=n_lab)  # artists per label (pairs are unique)
     core_ids = np.fromiter(core.keys(), dtype=np.int64)
     in_core = np.isin(lab, core_ids)
     # Your label's weight is spread over its artists: one artist of a small
@@ -439,36 +461,72 @@ def related(d: Discogs, core: dict[int, float]) -> dict[int, dict]:
     aw = np.where((W > 0) & (deg <= MAX_ARTIST_LABELS), W / np.log2(2 + deg), 0.0)
     contrib = aw[art]
     keep = (contrib > 0) & ~in_core
-    score = np.bincount(lab[keep], weights=contrib[keep])
-    shared = np.bincount(lab[keep])          # pairs are unique: distinct artists
-    cands = np.nonzero(shared >= RELATED_MIN_ARTISTS)[0]
-    rank = score[cands] / np.sqrt(np.maximum(1, size[cands]))
-    ranked = cands[np.argsort(-rank, kind="stable")].tolist()
-    log(f"verwant: {len(ranked)} kandidaten met {RELATED_MIN_ARTISTS}+ gedeelde artiesten")
+    score = np.bincount(lab[keep], weights=contrib[keep], minlength=n_lab)
+    shared = np.bincount(lab[keep], minlength=n_lab)   # pairs are unique: distinct artists
+    # Shared artists who are on few labels: one of them ties a small label to yours.
+    specific = np.bincount(lab[keep & (deg[art] <= SMALL_ARTIST_MAX_LABELS)], minlength=n_lab)
+    releases = np.zeros(n_lab, dtype=np.int64)
+    m = min(n_lab, len(d.l_n))
+    releases[:m] = d.l_n[:m]
     core_set = set(core)
-    out = {}
-    for c in ranked:
+
+    def describe(c: int) -> dict | None:
         name = d.name(c)
         if not name or name.lower().startswith("not on label") or is_noise_label(name):
-            continue
-        n, h, dsc = d.label_share(c)
-        if d.elec(c) < 3 or h + dsc < RELATED_MIN_DANCE_SHARE:
-            continue
+            return None
         via: Counter = Counter()
+        via_artists: dict[int, list[int]] = defaultdict(list)
         for a in d.label_artists(c).tolist():
             if aw[a] > 0:
                 for k in d.artist_labels(a).tolist():
                     if k in core_set:
                         via[k] += 1
+                        via_artists[k].append(a)
+        if not via:
+            return None
         # Named after the label of yours it shares the most artists with: the
         # tag on the page says "N artists shared with X", so N should be the
         # best example there is.
         best_k = max(via, key=lambda k: (via[k], weight_of[k]))
-        best_n = via[best_k]
-        out[c] = {"score": float(score[c] / math.sqrt(max(1, size[c]))),
-                  "artists": int(shared[c]), "via": best_k, "via_n": best_n}
+        # A few of those artists for the explanation, the busiest first: the
+        # names you are most likely to know.
+        examples = sorted(via_artists[best_k], key=lambda a: -d.artist_releases(a))
+        return {"score": float(score[c]), "artists": int(shared[c]), "via": best_k,
+                "via_n": via[best_k],
+                "examples": [strip_disambig(d.artist_name[a]) for a in examples
+                             if d.artist_name.get(a)][:3]}
+
+    out = {}
+    cands = np.nonzero(shared >= RELATED_MIN_ARTISTS)[0]
+    rank = score[cands] / np.sqrt(np.maximum(1, size[cands]))
+    log(f"verwant: {len(cands)} kandidaten met {RELATED_MIN_ARTISTS}+ gedeelde artiesten")
+    for c in cands[np.argsort(-rank, kind="stable")].tolist():
         if len(out) >= RELATED_MAX:
             break
+        n, h, dsc = d.label_share(c)
+        if d.elec(c) < 3 or h + dsc < RELATED_MIN_DANCE_SHARE:
+            continue
+        r = describe(c)
+        if r:
+            out[c] = r
+    main = len(out)
+
+    small = np.nonzero((releases >= 1) & (releases <= SMALL_RELEASES) &
+                       ((shared >= RELATED_MIN_ARTISTS) | (specific >= 1)))[0]
+    rank = score[small] / np.maximum(1, size[small])
+    log(f"kleine labels: {len(small)} kandidaten")
+    for c in small[np.argsort(-rank, kind="stable")].tolist():
+        if len(out) - main >= SMALL_MAX:
+            break
+        if c in out:
+            continue
+        n, h, dsc = d.label_share(c)
+        if d.elec(c) < 1 or h + dsc < SMALL_MIN_DANCE_SHARE:
+            continue
+        r = describe(c)
+        if r:
+            out[c] = r
+    log(f"verwant: {main} gewone en {len(out) - main} kleine labels")
     return out
 
 
@@ -487,10 +545,16 @@ def family(d: Discogs, core: set[int]) -> dict[int, dict]:
             if c in core or c in out:
                 continue
             name = d.name(c)
-            if not name or d.elec(c) < FAMILY_MIN_RELEASES or is_noise_label(name):
+            if not name or is_noise_label(name):
                 continue
+            # A sublabel with only a release or two counts too (that is where
+            # the unknown ones are), if what little it has is house or disco.
             n, h, dsc = d.label_share(c)
-            if h + dsc < RELATED_MIN_DANCE_SHARE:
+            el = d.elec(c)
+            if el >= FAMILY_MIN_RELEASES:
+                if h + dsc < RELATED_MIN_DANCE_SHARE:
+                    continue
+            elif el < 1 or h + dsc < SMALL_MIN_DANCE_SHARE:
                 continue
             out[c] = {"rel": rel, "of": k}
     return out
@@ -528,15 +592,28 @@ def build(report: bool = False) -> dict:
     log(f"jouw labels: {len(col.items)}; familie en verwante labels zoeken...")
 
     entries: list[dict] = []
-    keys: dict[str, int] = {}
+    # One key can stand for several labels ("Eightball Records" and
+    # "Eightball Records Digital"): the page tries them in turn, best kind
+    # first, and on a Discogs record takes the one with the exact name.
+    keys: dict[str, list[int]] = defaultdict(list)
     prio = {"c": 0, "f": 1, "r": 2}
 
     def put_key(k: str, idx: int) -> None:
-        if not k:
-            return
-        old = keys.get(k)
-        if old is None or prio[entries[idx]["t"]] < prio[entries[old]["t"]]:
-            keys[k] = idx
+        if k and idx not in keys[k]:
+            keys[k].append(idx)
+
+    def size_of(c: int) -> dict:
+        """The label itself on Discogs: releases, and the share house or disco.
+        The page's Hidden gems choice reads the size."""
+        n, h, dsc = d.label_share(c)
+        # A release can be both house and disco: capped, it is still a share.
+        return {"nr": n, "hd": round(100 * min(1.0, h + dsc))} if n else {}
+
+    def ambiguous(c: int) -> dict:
+        """"am": several electronic labels on Discogs go by this name. A shop
+        that gives only the name cannot say which, so the page then leaves a
+        family or related label out (an own label it keeps)."""
+        return {"am": 1} if len(d.label_keys.get(label_key(d.name(c)), ())) > 1 else {}
 
     core_w: dict[int, float] = {}
     broad: list[str] = []
@@ -551,13 +628,29 @@ def build(report: bool = False) -> dict:
         entry = {"n": display(e["name"]), "t": "c"}
         if e["lid"]:
             entry.update(discogs_name(d, e["lid"]))
+            entry.update(size_of(e["lid"]))
         else:
             entry["x"] = 1           # known by name only, not tied to one Discogs label
         for k_, v in (("sp", n_sp), ("sc", n_sc), ("h", n_h)):
             if v:
                 entry[k_] = v
+        # For the explanation on hover: in how many playlists, and how the
+        # SoundCloud likes were tied to the label (acc: the uploader is the
+        # label's own account on Discogs, rel: the release finder matched the
+        # track to a Discogs release, fld: the track's own label field).
+        if e["groups"]:
+            entry["pl"] = len(e["groups"])
+        if e["methods"]:
+            entry["scm"] = {m: len(ids) for m, ids in e["methods"].items()}
         if e["first"]:
             entry["y"] = [month(e["first"]), month(e["last"])]
+        # The names your own sources gave it, where they differ: Spotify's
+        # "Eightball Records" is tied to Discogs' "Eightball Records
+        # Digital", and a Discogs record on "Eightball Records" is yours too.
+        seen_names = {entry["n"].lower(), (entry.get("d") or "").lower()}
+        al = sorted({a for a in e["aliases"] if a.lower() not in seen_names}, key=str.lower)[:5]
+        if al:
+            entry["al"] = al
         entries.append(entry)
         idx = len(entries) - 1
         put_key(label_key(e["name"]), idx)
@@ -570,7 +663,7 @@ def build(report: bool = False) -> dict:
     log(f"familie: {len(fam)} parent- en sublabels")
     for c, f in fam.items():
         entries.append({"n": display(d.name(c)), **discogs_name(d, c), "t": "f", "rel": f["rel"],
-                        "of": display(d.name(f["of"]))})
+                        "of": display(d.name(f["of"])), **size_of(c), **ambiguous(c)})
         put_key(label_key(d.name(c)), len(entries) - 1)
 
     rel = related(d, core_w)
@@ -578,10 +671,14 @@ def build(report: bool = False) -> dict:
         if c in fam:
             continue
         entries.append({"n": display(d.name(c)), **discogs_name(d, c), "t": "r",
-                        "via": display(d.name(r["via"])), "a": r["via_n"], "s": r["artists"]})
+                        "via": display(d.name(r["via"])), "a": r["via_n"], "s": r["artists"],
+                        "ex": r["examples"], **size_of(c), **ambiguous(c)})
         put_key(label_key(d.name(c)), len(entries) - 1)
 
     counts = Counter(e["t"] for e in entries)
+    # Best kind first; a single label is written as its number, not a list.
+    keys = {k: (v[0] if len(v) == 1 else sorted(v, key=lambda i: prio[entries[i]["t"]])[:6])
+            for k, v in keys.items()}
     out = {
         "v": 1,
         "built": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
