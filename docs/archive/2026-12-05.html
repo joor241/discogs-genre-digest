@@ -403,6 +403,31 @@ button.trashbtn.restore:hover { text-decoration: underline; }
   flex: none; background: transparent; border: 0; padding: 2px 4px; cursor: pointer;
   color: #6ea8ff; font: inherit; font-weight: 600;
 }
+/* No BPM yet: a button that measures it from the video itself, in this tab
+   (FILTER_JS, "the BPM, measured in this tab"). Pulses while it is heard. */
+button.dg-bpm { font-family: inherit; margin: 0; }
+.dg-bpm.ask { cursor: pointer; color: #6e6e78; background: transparent; border-style: dashed; }
+.dg-bpm.ask:hover, .dg-bpm.ask:focus-visible { color: #cfe2ff; border-color: #2f4f7a; outline: none; }
+.dg-bpm.ask.tried { color: #55555e; }
+.dg-bpm.ask.ear {
+  color: #cfe2ff; border: 1px solid #2f4f7a; animation: dg-ear 1.1s ease-in-out infinite;
+}
+@keyframes dg-ear { 50% { opacity: .45; } }
+/* How the measuring goes, with Stop: like the toast, but it stays. */
+.dg-earbar {
+  position: fixed; left: 50%; bottom: 16px; z-index: 69; max-width: min(620px, calc(100vw - 24px));
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px;
+  background: #16202e; border: 1px solid #2f4f7a; border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.5); color: #cfe2ff; font-size: 13px;
+}
+.dg-earbar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.dg-earbar .t { min-width: 0; line-height: 1.4; }
+.dg-earbar button {
+  flex: none; background: transparent; border: 0; padding: 2px 4px; cursor: pointer;
+  color: #6ea8ff; font: inherit; font-weight: 600;
+}
 /* Haves & wants: two ranges, each with its name in front. */
 .dgf-countrow { display: flex; align-items: center; gap: 10px; }
 .dgf-countrow + .dgf-chips { margin-top: 7px; }
@@ -951,14 +976,21 @@ button.trashbtn.restore:hover { text-decoration: underline; }
   //
   // bpm/<day>.json, made in the daily run by track_bpm.py, has the tempo of
   // this page's tracks: measured from the shop's own clip, or (YouTube's
-  // sound being out of reach) from the 30-second preview Deezer has of the
-  // same track. Keyed by YouTube id or clip URL:
+  // sound being out of the script's reach) from the 30-second preview Deezer
+  // has of the same track. Keyed by YouTube id or clip URL:
   // [bpm, confidence, "s" (shop clip) or "d" (Deezer), "Artist – Title" (Deezer's)].
+  // A YouTube track neither has can be measured from the video itself, in
+  // this tab (see "the BPM, measured in this tab"): bpm_heard.json, for all
+  // days, [bpm, confidence, "h", "YYYY-MM-DD"]. That one wins: it is the
+  // track itself, where the day's file may have a stand-in.
   var BPM = null;          // null: loading; false: none for this page
+  var HEARD = null;        // null: loading; else { bpm: {}, miss: {} }
   var SHAKY = 8;           // confidence below this: marked ≈
   var MONTHS = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
                  jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
   var bpmBands = [], bpmRange = null, unknownBpm = 0, tracksAll = 0, tracksBpm = 0;
+  var tracksAsk = 0;       // YouTube tracks without a BPM, not yet tried here
+  var askTags = {};        // video id -> its "BPM?" buttons
 
   // The page's day: from its address in archive/, else from its title
   // ("Record digest — 20 Dec 2026"), which the copy at the site's root has too.
@@ -976,24 +1008,52 @@ button.trashbtn.restore:hover { text-decoration: underline; }
     fetchJson(siteUrls('bpm/' + day + '.json'), function (d) { return d.bpm; }, done);
   }
 
+  function niceDate(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    var mon = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+    return m ? parseInt(m[3], 10) + ' ' + mon[parseInt(m[2], 10) - 1] + ' ' + m[1] : String(s || '');
+  }
+
   function bpmTitle(v) {
     var text = v[0].toFixed(1) + ' BPM, measured from ' + (v[2] === 's'
       ? 'the shop’s own clip of this track.'
-      : 'Deezer’s 30-second preview of “' + (v[3] || 'the same track') + '”.');
+      : v[2] === 'h'
+        ? 'the video itself, played in a browser' + (v[3] ? ' on ' + niceDate(v[3]) : '') + '.'
+        : 'Deezer’s 30-second preview of “' + (v[3] || 'the same track') + '”.');
     return v[1] < SHAKY ? text + ' The beat is hard to make out here, so it may be off ' +
       '(or half or double).' : text;
   }
 
   function bpmLoaded(data) {
     BPM = data || false;
-    if (BPM) {
-      var t = BPM.bpm, bands = {}, lo = null, hi = null;
-      recs.forEach(function (rec) {
-        var bars = rec.el.querySelectorAll('.bar[data-yt], .bar[data-src]'), seen = {};
-        for (var i = 0; i < bars.length; i++) {
-          tracksAll++;
-          var v = t[bars[i].getAttribute('data-yt') || bars[i].getAttribute('data-src')];
-          if (!v || !(v[0] > 0)) continue;
+    bpmShow();
+  }
+
+  function bpmIn() { return BPM !== null && HEARD !== null; }
+
+  // Both files in: the pills, the filter's bands and counts. Again after
+  // every BPM measured here.
+  function bpmShow() {
+    if (!bpmIn()) return;
+    paintBpm();
+    apply();
+    if (!waiting()) root.classList.remove('dgf-wait');
+  }
+
+  function paintBpm() {
+    var day = BPM && BPM.bpm || {}, heard = HEARD.bpm, missed = HEARD.miss;
+    var bands = {}, lo = null, hi = null, hear = canHear();
+    unknownBpm = 0; tracksAll = 0; tracksBpm = 0; tracksAsk = 0; askTags = {};
+    recs.forEach(function (rec) {
+      rec.bpmTags.forEach(function (x) { if (x.el.parentNode) x.el.parentNode.removeChild(x.el); });
+      rec.askTags.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+      rec.bpms = []; rec.bpmTags = []; rec.askTags = [];
+      var bars = rec.el.querySelectorAll('.bar[data-yt], .bar[data-src]'), seen = {};
+      for (var i = 0; i < bars.length; i++) {
+        tracksAll++;
+        var yt = bars[i].getAttribute('data-yt'), key = yt || bars[i].getAttribute('data-src');
+        var v = heard[key] || day[key], row = bars[i].parentNode, tag;
+        if (v && v[0] > 0) {
           tracksBpm++;
           var b = Math.round(v[0]);
           rec.bpms.push(b);
@@ -1001,40 +1061,58 @@ button.trashbtn.restore:hover { text-decoration: underline; }
           hi = hi == null ? b : Math.max(hi, b);
           var band = Math.floor(b / 5) * 5;
           if (!seen[band]) { seen[band] = 1; bands[band] = (bands[band] || 0) + 1; }
-          var tag = document.createElement('span');
+          tag = document.createElement('span');
           tag.className = 'dg-bpm' + (v[1] < SHAKY ? ' shaky' : '');
           tag.textContent = (v[1] < SHAKY ? '≈' : '') + b + ' BPM';
           tag.title = bpmTitle(v);
-          var row = bars[i].parentNode;
           row.insertBefore(tag, row.querySelector('.time'));
           rec.bpmTags.push({ el: tag, b: b });
+          continue;
         }
-        if (!rec.bpms.length) unknownBpm++;
-      });
-      bpmBands = Object.keys(bands).map(Number).sort(function (a, b) { return a - b; })
-        .map(function (d) { return { d: d, n: bands[d] }; });
-      bpmRange = lo == null ? null : { lo: lo, hi: hi };
-      var boxes = mount.querySelectorAll('[data-f^="bpm."][type="number"]');
-      for (var j = 0; j < boxes.length && bpmRange; j++) {
-        boxes[j].placeholder = String(j ? bpmRange.hi : bpmRange.lo);
+        // A video that won't play outside YouTube can't be measured here.
+        var miss = yt && missed[yt];
+        if (!yt || (miss && miss[1] === 'play')) continue;
+        if (!miss) tracksAsk++;
+        if (!hear) continue;
+        tag = document.createElement('button');
+        tag.type = 'button';
+        tag.className = 'dg-bpm ask' + (miss ? ' tried' : '');
+        tag.setAttribute('data-hear', yt);
+        tag.textContent = miss ? 'no beat' : 'BPM?';
+        tag.title = miss
+          ? 'Measured in a browser' + (miss[0] ? ' on ' + niceDate(miss[0]) : '') + ': no clear ' +
+            'beat (a beatless piece, or a loose one). Click to listen again, further into it.'
+          : 'No BPM yet: there was no clip of this track to measure. Click to measure it from ' +
+            'the video itself, here in this tab: Chrome asks to share the tab, and the page then ' +
+            'plays the tracks without a BPM, silently, a few seconds each.';
+        row.insertBefore(tag, row.querySelector('.time'));
+        rec.askTags.push(tag);
+        (askTags[yt] = askTags[yt] || []).push(tag);
       }
+      if (!rec.bpms.length) unknownBpm++;
+    });
+    bpmBands = Object.keys(bands).map(Number).sort(function (a, b) { return a - b; })
+      .map(function (d) { return { d: d, n: bands[d] }; });
+    bpmRange = lo == null ? null : { lo: lo, hi: hi };
+    var boxes = mount.querySelectorAll('[data-f^="bpm."][type="number"]');
+    for (var j = 0; j < boxes.length; j++) {
+      boxes[j].placeholder = bpmRange ? String(j ? bpmRange.hi : bpmRange.lo) : '';
     }
-    apply();
-    if (!waiting()) root.classList.remove('dgf-wait');
+    earMark();
   }
 
   // A record with a track in the range; without a measured track, as
-  // "unknown" says. Without a file for this page there is nothing to go on,
-  // so everything passes; while it loads, nothing does (the page waits).
+  // "unknown" says. With no BPM at all on this page there is nothing to go
+  // on, so everything passes; while it loads, nothing does (the page waits).
   function bpmOk(rec) {
-    if (BPM === false) return true;
-    if (BPM === null) return false;
+    if (!bpmIn()) return false;
+    if (!tracksBpm) return true;
     if (!rec.bpms.length) return state.bpm.unknown;
     for (var i = 0; i < rec.bpms.length; i++) if (inRange(state.bpm, rec.bpms[i])) return true;
     return false;
   }
 
-  function bpmWaiting() { return isLive() && rangeSet(state.bpm) && BPM === null; }
+  function bpmWaiting() { return isLive() && rangeSet(state.bpm) && !bpmIn(); }
 
   // ---- not interested: the trash ----
   //
@@ -1390,6 +1468,832 @@ button.trashbtn.restore:hover { text-decoration: underline; }
     if (toastEl) { toastEl.classList.remove('show'); toastEl.onAction = null; }
   }
 
+  // ---- tempoOf(): track_bpm.py's tempo(), in JavaScript ----
+  //
+  // Step for step the same measurement, so a BPM measured in this tab means
+  // what one from the daily run means; checked against the Python on the
+  // same audio (same BPM, confidence within 0.1). y: mono samples at 22050
+  // Hz. speed: how much faster than normal they were played (2: everything
+  // came twice as fast, so the onset envelope's steps are twice as long in
+  // the music's own time). Returns [bpm, confidence] or null.
+  var TSR = 22050, THOP = 128, TNFFT = 1024, TPAD = 1 << 18;
+  var TMIN_SECONDS = 8, TMIN_CONFIDENCE = 4;
+  var THARMONICS = [[1, 1.0], [2, 0.7], [3, 0.3], [4, 0.5]];
+  var tGrid = null, tPrior = null, tWindow = null, fftCache = {};
+
+  function tempoSetup() {
+    if (tGrid) return;
+    // np.arange(70.0, 180.0, 0.05) value for value: numpy fills an arange
+    // in as start + i * (its second value - start).
+    var n = Math.ceil((180.0 - 70.0) / 0.05), d = (70.0 + 0.05) - 70.0;
+    tGrid = new Float64Array(n);
+    tPrior = new Float64Array(n);
+    for (var i = 0; i < n; i++) {
+      tGrid[i] = i === 0 ? 70.0 : i === 1 ? 70.0 + 0.05 : 70.0 + i * d;
+      var l = Math.log2(tGrid[i] / 122.0) / 0.35;
+      tPrior[i] = Math.exp(-0.5 * (l * l));
+    }
+    // np.hanning(1024).astype(np.float32)
+    tWindow = new Float32Array(TNFFT);
+    for (var k = 0; k < TNFFT; k++) {
+      tWindow[k] = 0.5 + 0.5 * Math.cos(Math.PI * (1 - TNFFT + 2 * k) / (TNFFT - 1));
+    }
+  }
+
+  function fftTables(n) {
+    if (fftCache[n]) return fftCache[n];
+    var bits = Math.round(Math.log2(n)), rev = new Uint32Array(n);
+    for (var i = 1; i < n; i++) rev[i] = (rev[i >> 1] >> 1) | ((i & 1) << (bits - 1));
+    var cos = new Float64Array(n >> 1), sin = new Float64Array(n >> 1);
+    for (var k = 0; k < n >> 1; k++) {
+      cos[k] = Math.cos(2 * Math.PI * k / n);
+      sin[k] = Math.sin(2 * Math.PI * k / n);
+    }
+    return (fftCache[n] = { rev: rev, cos: cos, sin: sin });
+  }
+
+  // re and im (a power of two long) become their discrete Fourier transform.
+  function fft(re, im) {
+    var n = re.length, t = fftTables(n), rev = t.rev, cos = t.cos, sin = t.sin, x;
+    for (var i = 0; i < n; i++) {
+      var j = rev[i];
+      if (j > i) {
+        x = re[i]; re[i] = re[j]; re[j] = x;
+        x = im[i]; im[i] = im[j]; im[j] = x;
+      }
+    }
+    for (var size = 2; size <= n; size <<= 1) {
+      var half = size >> 1, step = n / size;
+      for (var s = 0; s < n; s += size) {
+        for (var k = 0, w = 0; k < half; k++, w += step) {
+          var a = s + k, b = a + half, wr = cos[w], wi = sin[w];
+          var xr = re[b] * wr + im[b] * wi, xi = im[b] * wr - re[b] * wi;
+          re[b] = re[a] - xr; im[b] = im[a] - xi;
+          re[a] += xr; im[a] += xi;
+        }
+      }
+    }
+  }
+
+  function rise(now, before) {
+    var s = 0;
+    for (var k = 0; k < now.length; k++) if (now[k] > before[k]) s += now[k] - before[k];
+    return s;
+  }
+
+  // onset_envelope(): how much new sound starts in each step, the rise of the
+  // log spectrum summed over frequencies, minus its slow drift.
+  function onsetEnvelope(y, speed) {
+    var N = TNFFT, H = THOP, B = N / 2 + 1;
+    var n = 1 + Math.floor((y.length - N) / H);
+    if (n < 2) return new Float64Array(0);
+    var flux = new Float64Array(n - 1);
+    var re = new Float64Array(N), im = new Float64Array(N);
+    var last = new Float64Array(B), a = new Float64Array(B), b = new Float64Array(B), swap;
+    // Two frames to a transform: one as its real part, the next as its imaginary.
+    for (var f = 0; f < n; f += 2) {
+      var two = f + 1 < n, o1 = f * H, o2 = o1 + H, i, k;
+      for (i = 0; i < N; i++) {
+        re[i] = Math.fround(y[o1 + i] * tWindow[i]);  // float32, as numpy has it
+        im[i] = two ? Math.fround(y[o2 + i] * tWindow[i]) : 0;
+      }
+      fft(re, im);
+      for (k = 0; k < B; k++) {
+        var r = k ? N - k : 0;
+        var ar = (re[k] + re[r]) / 2, ai = (im[k] - im[r]) / 2;
+        var br = (im[k] + im[r]) / 2, bi = (re[r] - re[k]) / 2;
+        a[k] = Math.log1p(100 * Math.sqrt(ar * ar + ai * ai));
+        b[k] = Math.log1p(100 * Math.sqrt(br * br + bi * bi));
+      }
+      if (f > 0) flux[f - 1] = rise(a, last);
+      if (two) { flux[f] = rise(b, a); swap = last; last = b; b = swap; }
+      else { swap = last; last = a; a = swap; }
+    }
+    var K = Math.floor(0.5 * TSR / THOP / speed) | 1, half = (K - 1) / 2, L = flux.length;
+    var env = new Float64Array(L), w = 1 / K;
+    for (var t = 0; t < L; t++) {
+      var lo = Math.max(0, t - half), hi = Math.min(L - 1, t + half), sum = 0;
+      for (var m = lo; m <= hi; m++) sum += flux[m] * w;
+      env[t] = flux[t] > sum ? flux[t] - sum : 0;
+    }
+    return env;
+  }
+
+  // Python's round(x, 1): to the nearest tenth, a tie to the even one.
+  function round1(x) {
+    var n = Math.round(x * 20);
+    if (n % 2 && n % 5 === 0 && n / 20 === x) {
+      var lo = Math.floor(x * 10);
+      return (lo % 2 ? lo + 1 : lo) / 10;
+    }
+    return Number(x.toFixed(1));
+  }
+
+  function tempoOf(y, speed) {
+    speed = speed || 1;
+    tempoSetup();
+    if (y.length * speed < TSR * TMIN_SECONDS) return null;
+    var env = onsetEnvelope(y, speed), L = env.length, mean = 0, any = false, i;
+    for (i = 0; i < L; i++) { mean += env[i]; if (env[i]) any = true; }
+    if (!any) return null;
+    mean /= L;
+    var re = new Float64Array(TPAD), im = new Float64Array(TPAD);
+    for (i = 0; i < L && i < TPAD; i++) re[i] = env[i] - mean;
+    fft(re, im);
+    var S = TPAD / 2 + 1, spec = new Float64Array(S);
+    for (i = 0; i < S; i++) spec[i] = Math.sqrt(re[i] * re[i] + im[i] * im[i]);
+    // Spectrum bin k is k * rate / TPAD beats a second of the music.
+    var rate = TSR / THOP / speed;
+    function hz(k) { return k * rate / TPAD; }
+    function at(x) {  // np.interp(x, hz, spec)
+      var j = Math.floor(x * TPAD / rate);
+      if (j < 0) return spec[0];
+      if (j >= S - 1) return spec[S - 1];
+      while (j > 0 && hz(j) > x) j--;
+      while (j < S - 2 && hz(j + 1) <= x) j++;
+      var xj = hz(j);
+      if (xj === x) return spec[j];
+      return (spec[j + 1] - spec[j]) / (hz(j + 1) - xj) * (x - xj) + spec[j];
+    }
+    var G = tGrid.length, strength = new Float64Array(G), scored = new Float64Array(G), g;
+    for (g = 0; g < G; g++) {
+      var s = 0;
+      for (var h = 0; h < THARMONICS.length; h++) {
+        s += THARMONICS[h][1] * at(tGrid[g] / 60.0 * THARMONICS[h][0]);
+      }
+      strength[g] = s;
+      scored[g] = s * tPrior[g];
+    }
+    var best = 0;
+    for (g = 1; g < G; g++) if (scored[g] > scored[best]) best = g;
+    // The exact spot without the nudge, which leans a peak towards 122.
+    var lo = Math.max(0, best - 12), hi = Math.min(G, best + 13), j = lo;
+    for (g = lo + 1; g < hi; g++) if (strength[g] > strength[j]) j = g;
+    var sorted = Array.prototype.slice.call(scored).sort(function (p, q) { return p - q; });
+    var median = G % 2 ? sorted[(G - 1) / 2] : (sorted[G / 2 - 1] + sorted[G / 2]) / 2;
+    return [round1(tGrid[j]), round1(scored[best] / median)];
+  }
+
+  // From the tab's rate (48000 mostly) to the 22050 the tempo is measured
+  // at: windowed sinc, cut off below the new Nyquist so nothing folds back.
+  var SINC_TAPS = 16, SINC_RES = 256, sincTable = null, sincCut = 0;
+  function resampleTo(x, from, to) {
+    if (from === to) return x;
+    var ratio = from / to, n = Math.floor(x.length / ratio), y = new Float32Array(n);
+    var cut = Math.min(1, to / from) * 0.92;  // of the input's Nyquist
+    if (!sincTable || sincCut !== cut) {
+      sincCut = cut;
+      sincTable = new Float64Array(SINC_TAPS * SINC_RES + 2);
+      for (var i = 0; i < sincTable.length; i++) {
+        var t = i / SINC_RES, a = Math.PI * cut * t;
+        var w = 0.42 + 0.5 * Math.cos(Math.PI * t / SINC_TAPS) + 0.08 * Math.cos(2 * Math.PI * t / SINC_TAPS);
+        sincTable[i] = t >= SINC_TAPS ? 0 : cut * (t ? Math.sin(a) / a : 1) * w;
+      }
+    }
+    for (var o = 0; o < n; o++) {
+      var p = o * ratio, c = Math.floor(p), s = 0;
+      for (var m = Math.max(0, c - SINC_TAPS + 1), e = Math.min(x.length - 1, c + SINC_TAPS); m <= e; m++) {
+        var d = Math.abs(p - m) * SINC_RES, k = Math.floor(d);
+        s += x[m] * (sincTable[k] + (sincTable[k + 1] - sincTable[k]) * (d - k));
+      }
+      y[o] = s;
+    }
+    return y;
+  }
+  // ---- end of tempoOf() ----
+
+  // ---- the BPM, measured in this tab ----
+  //
+  // A YouTube video's sound never reaches this page's script: the player is
+  // youtube.com's own page inside this one, and the browser keeps the two
+  // apart. What a page can do is ask to share its own tab, sound included,
+  // the way a video call shares a screen (Chrome and Edge on a computer).
+  // So a track the daily run found no BPM for gets one here: the page plays
+  // it in a hidden player, silent for you (the sound of a shared tab can be
+  // kept from the speakers while it is shared), listens, and measures it
+  // with tempoOf() above.
+  //
+  // - Only the video itself counts: sound is used while its player says it
+  //   plays that very video, past where it was sent, at the length the page
+  //   knows for it. An ad in front of it, or a stall, doesn't pass.
+  // - EAR_PLAYERS players take turns: while one is heard, the next ones load
+  //   muted and wait at their starting point, past any ad, so the next track
+  //   is heard straight away. A tab is one mix of sound, so only one track
+  //   can be heard at a time; working out its tempo overlaps the next one.
+  // - At double speed (EAR_SPEED; ?speed=1 for normal), the tempo halved
+  //   again: a player keeps the pitch when it speeds up, so the beat is the
+  //   same beat, only closer together. Tried on 24 shop clips sped up that
+  //   way: all 24 the same BPM as at normal speed (within 0.1), in a third
+  //   less time. The confidence comes out lower, so more of them listen on to
+  //   EAR_MOST. A second try (a "no beat" pressed) goes at normal speed, from
+  //   further into the track.
+  // - From 30% into the track (past the intro): EAR_FIRST seconds of music,
+  //   on to EAR_MOST when the beat is hard to make out.
+  // - What was measured goes into this browser at once (HEARD_LOCAL) and,
+  //   through likes.js and the same connection as the hearts, into
+  //   docs/bpm_heard.json, which every device reads.
+  var EAR_SPEED = (function () {
+    var m = /[?&]speed=(1|1\.5|2)(?:&|$)/.exec(location.search);
+    return m ? parseFloat(m[1]) : 2;
+  })();
+  var EAR_FIRST = 12, EAR_MOST = 24;  // seconds of music
+  var EAR_PLAYERS = 3;
+  var EAR_WAIT = 45000;               // a video that doesn't get going in this long is skipped
+  var EAR_SKIP = 0.5;                 // seconds left off the start of each stretch heard
+  var EAR_HOST = /[?&]yt=www/.test(location.search)
+    ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
+  var HEARD_LOCAL = 'digest.bpm.heard';
+  var HEARD_KEEP = 120;               // days bpm_heard.json keeps a track
+  var ear = null;                     // the round of measuring, while it runs
+  var heardDirty = 0;                 // measured here, not yet in bpm_heard.json
+  var tapUrl = null, earEl = null, earHideTimer = null;
+
+  // The tap: the shared tab's sound as mono blocks of 4096 samples, each with
+  // the number of its last sample, so that a gap shows.
+  var TAP_SRC =
+    'registerProcessor("digest-tap", class extends AudioWorkletProcessor {' +
+    ' constructor() { super(); this.b = new Float32Array(4096); this.n = 0; }' +
+    ' process(inputs) {' +
+    '  var ch = inputs[0];' +
+    '  if (ch && ch.length) {' +
+    '   var l = ch[0], r = ch[ch.length > 1 ? 1 : 0];' +
+    '   for (var i = 0; i < l.length; i++) {' +
+    '    this.b[this.n++] = (l[i] + r[i]) / 2;' +
+    '    if (this.n === 4096) {' +
+    '     this.port.postMessage({ t: currentFrame + i, d: this.b }, [this.b.buffer]);' +
+    '     this.b = new Float32Array(4096); this.n = 0;' +
+    '    }' +
+    '   }' +
+    '  }' +
+    '  return true;' +
+    ' }' +
+    '});';
+
+  function canHear() {
+    var md = navigator.mediaDevices, ua = navigator.userAgentData;
+    if (!md || !md.getDisplayMedia || !window.AudioWorkletNode || !window.isSecureContext) return false;
+    // Chrome and Edge on a computer share a tab's sound; Firefox and Safari
+    // don't, and a phone can't share a tab at all.
+    if (!ua || ua.mobile) return false;
+    return (ua.brands || []).some(function (b) { return /Chromium/.test(b.brand); });
+  }
+
+  function earMinutes(n) {
+    var m = Math.round(n * (EAR_FIRST / EAR_SPEED * 1.3 + 1.5) / 60);
+    return m < 1 ? 'under a minute' : m + ' minute' + (m === 1 ? '' : 's');
+  }
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  // ---- what was heard: bpm_heard.json and this browser's own ----
+  //
+  // { "v": 1, "bpm": { id: [bpm, confidence, "h", "YYYY-MM-DD"] },
+  //   "miss": { id: ["YYYY-MM-DD", "beat" | "play"] } }
+  // A miss: no clear beat in what was heard, or a video that won't play
+  // outside YouTube. HEARD_LOCAL has the same, plus when each was saved.
+
+  function heardLocal() {
+    var raw = null, out = { bpm: {}, miss: {}, saved: {} };
+    try { raw = JSON.parse(localStorage.getItem(HEARD_LOCAL) || 'null'); } catch (err) {}
+    if (raw && typeof raw === 'object') {
+      ['bpm', 'miss', 'saved'].forEach(function (k) {
+        if (raw[k] && typeof raw[k] === 'object') out[k] = raw[k];
+      });
+    }
+    return out;
+  }
+  function heardKeep(local) {
+    try { localStorage.setItem(HEARD_LOCAL, JSON.stringify(local)); } catch (err) {}
+  }
+  function heardUnsaved(local) {
+    var n = 0;
+    ['bpm', 'miss'].forEach(function (k) { for (var id in local[k]) if (!local.saved[id]) n++; });
+    return n;
+  }
+
+  function loadHeard(done) {
+    fetchJson(siteUrls('bpm_heard.json'), function (d) {
+      return d && typeof d.bpm === 'object' && typeof d.miss === 'object';
+    }, done);
+  }
+
+  // The site's copy, with this browser's own on top: those may not be in it
+  // yet (or anywhere, without a connection).
+  function heardLoaded(data) {
+    var local = heardLocal(), now = Date.now();
+    HEARD = { bpm: Object.assign({}, data && data.bpm), miss: Object.assign({}, data && data.miss) };
+    ['bpm', 'miss'].forEach(function (k) {
+      for (var id in local[k]) {
+        // Saved a while ago: the site's copy has it by now.
+        if (local.saved[id] && now - local.saved[id] > 30 * 60000) {
+          delete local[k][id];
+          delete local.saved[id];
+          continue;
+        }
+        HEARD[k][id] = local[k][id];
+        delete HEARD[k === 'bpm' ? 'miss' : 'bpm'][id];
+      }
+    });
+    heardKeep(local);
+    heardDirty = heardUnsaved(local);
+    bpmShow();
+  }
+
+  // One track measured here: v is [bpm, confidence, "h", date], or for a
+  // miss [date, "beat" | "play"].
+  function heardAdd(id, v, isMiss) {
+    var local = heardLocal(), k = isMiss ? 'miss' : 'bpm', other = isMiss ? 'bpm' : 'miss';
+    local[k][id] = v;
+    delete local[other][id];
+    delete local.saved[id];
+    heardKeep(local);
+    HEARD[k][id] = v;
+    delete HEARD[other][id];
+    heardDirty++;
+  }
+
+  function heardConnected() {
+    var api = window.DigestLikes;
+    return !!(api && api.saveHeard && api.getToken && api.getToken());
+  }
+
+  // Into bpm_heard.json for every device: what this browser measured and
+  // hasn't saved yet. Resolves true when it wrote, false with nothing to
+  // write or no connection.
+  function heardSave() {
+    if (!heardDirty || !heardConnected()) return Promise.resolve(false);
+    var local = heardLocal(), bpm = {}, miss = {}, ids = [], id;
+    for (id in local.bpm) if (!local.saved[id]) { bpm[id] = local.bpm[id]; ids.push(id); }
+    for (id in local.miss) if (!local.saved[id]) { miss[id] = local.miss[id]; ids.push(id); }
+    heardDirty = 0;
+    if (!ids.length) return Promise.resolve(false);
+    return queued(function () {
+      return window.DigestLikes.saveHeard(bpm, miss, HEARD_KEEP);
+    }).then(function () {
+      var now = heardLocal(), t = Date.now();
+      ids.forEach(function (i) { if (now.bpm[i] || now.miss[i]) now.saved[i] = t; });
+      heardKeep(now);
+      return true;
+    }, function (err) {
+      heardDirty += ids.length;
+      throw err;
+    });
+  }
+
+  // ---- the round of measuring ----
+
+  function trackName(bar) {
+    var li = bar.closest ? bar.closest('li.track') : null, name = li && li.querySelector('.tname');
+    return name ? name.textContent.trim() : (bar.getAttribute('aria-label') || '');
+  }
+
+  // The YouTube tracks without a BPM, in the order to measure them: the one
+  // pressed and the rest of its record first, then the page from the top,
+  // the records on show before the ones the filter hides. Not one tried here
+  // before unless pressed, not one that won't play, not a thrown-out record.
+  function earItems(first) {
+    var day = BPM && BPM.bpm || {}, out = [], seen = {};
+    function add(bar, pressed) {
+      var id = bar.getAttribute('data-yt'), miss = id && HEARD.miss[id];
+      if (!id || seen[id] || HEARD.bpm[id] || (day[id] && day[id][0] > 0)) return;
+      if (bar.parentNode.classList.contains('errored')) return;
+      if (miss && (!pressed || miss[1] === 'play')) return;
+      seen[id] = 1;
+      out.push({ key: id, bar: bar, n: out.length, again: !!miss, name: trackName(bar),
+                 dur: parseInt(bar.getAttribute('data-dur'), 10) || 0, at: 0 });
+    }
+    function addRec(rec) {
+      var bars = rec.el.querySelectorAll('.bar[data-yt]');
+      for (var i = 0; i < bars.length; i++) add(bars[i], false);
+    }
+    var own = first && first.closest ? first.closest('.rec') : null;
+    if (first) add(first, true);
+    recs.forEach(function (rec) { if (rec.el === own) addRec(rec); });
+    [false, true].forEach(function (hidden) {
+      recs.forEach(function (rec) {
+        if (!rec.trashed && rec.el.classList.contains('dg-out') === hidden) addRec(rec);
+      });
+    });
+    return out;
+  }
+
+  function onAsk(ev) {
+    var tag = ev.target.closest ? ev.target.closest('.dg-bpm[data-hear]') : null;
+    if (!tag) return;
+    ev.preventDefault();
+    var bar = tag.parentNode.querySelector('.bar[data-yt]');
+    if (bar) earBegin(bar);
+  }
+
+  // A track pressed while a round runs: next in line.
+  function earFirst(bar) {
+    var e = ear, id = bar.getAttribute('data-yt'), item = null, i;
+    for (i = 0; i < e.queue.length; i++) {
+      if (e.queue[i].key === id) { item = e.queue.splice(i, 1)[0]; break; }
+    }
+    var busy = e.slots.filter(function (s) { return s.item && s.item.key === id; });
+    if (busy.length) { busy[0].item.n = -1; earPump(); return; }
+    if (!item) {
+      var more = earItems(bar);
+      if (!more.length || more[0].key !== id) return;
+      item = more[0];
+      e.total++;
+    }
+    item.n = -1;
+    e.queue.unshift(item);
+    earPump();
+  }
+
+  function earBegin(bar) {
+    if (ear) { if (bar) earFirst(bar); return; }
+    if (!canHear() || !bpmIn()) return;
+    if (!window.YT || !window.YT.Player) {
+      earSay('The YouTube player hasn’t loaded yet. Try again in a moment.', { hide: 6000 });
+      return;
+    }
+    var queue = earItems(bar);
+    if (!queue.length) return;
+    var md = navigator.mediaDevices, handle = 'digest-' + Math.random().toString(36).slice(2);
+    // Lets the page check that the tab shared is this one.
+    try { md.setCaptureHandleConfig({ handle: handle, permittedOrigins: [location.origin] }); } catch (err) {}
+    var ctx;
+    try { ctx = new AudioContext(); } catch (err) { return; }
+    var e = ear = { queue: queue, total: queue.length, done: 0, found: 0, beatless: 0, skipped: 0,
+                    unplayable: 0, ctx: ctx, rate: ctx.sampleRate, slots: [], listening: null,
+                    stream: null, box: null, timer: null, started: 0, loud: false };
+    earPaint();
+    var asked;
+    try {
+      asked = md.getDisplayMedia({
+        video: { displaySurface: 'browser', frameRate: 1, width: 320, height: 180 },
+        audio: { suppressLocalAudioPlayback: true, echoCancellation: false,
+                 noiseSuppression: false, autoGainControl: false },
+        preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude',
+        systemAudio: 'exclude', monitorTypeSurfaces: 'exclude'
+      });
+    } catch (err) { asked = Promise.reject(err); }
+    asked.then(function (stream) {
+      if (ear !== e) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      e.stream = stream;
+      var audio = stream.getAudioTracks()[0], video = stream.getVideoTracks()[0], other = false;
+      if (video && video.getCaptureHandle && md.setCaptureHandleConfig) {
+        var h = null;
+        try { h = video.getCaptureHandle(); } catch (err) {}
+        other = !h || h.handle !== handle;
+      }
+      if (video) video.stop();  // only the sound is wanted
+      if (other) throw new Error('other');
+      if (!audio) throw new Error('mute');
+      var set = audio.getSettings ? audio.getSettings() : {};
+      e.loud = set.suppressLocalAudioPlayback === false;
+      audio.addEventListener('ended', function () {
+        if (ear === e) earStop('Stopped measuring: the tab is no longer shared.');
+      });
+      if (!tapUrl) tapUrl = URL.createObjectURL(new Blob([TAP_SRC], { type: 'application/javascript' }));
+      return ctx.audioWorklet.addModule(tapUrl).then(function () {
+        if (ear !== e) return;
+        var src = ctx.createMediaStreamSource(new MediaStream([audio]));
+        var tap = new AudioWorkletNode(ctx, 'digest-tap',
+          { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+        var hush = ctx.createGain();
+        hush.gain.value = 0;  // keeps the tap running; nothing goes back out
+        src.connect(tap);
+        tap.connect(hush);
+        hush.connect(ctx.destination);
+        tap.port.onmessage = earChunk;
+        // The page's own track would be heard along: it stops.
+        if (window.DigestPlayer && window.DigestPlayer.pause) window.DigestPlayer.pause();
+        e.box = document.createElement('div');
+        e.box.style.cssText = 'position:fixed;left:-9999px;top:260px;width:200px;';
+        document.body.appendChild(e.box);
+        e.started = Date.now();
+        for (var i = 0; i < EAR_PLAYERS; i++) e.slots.push(earSlot(e));
+        e.timer = setInterval(earTick, 500);
+        earPaint();
+      });
+    }).catch(function (err) {
+      if (ear !== e) return;
+      var msg = err && err.message, name = err && err.name;
+      earStop(msg === 'other' ? 'That was another tab or window. Start again and share this tab.'
+        : msg === 'mute' ? 'Chrome didn’t pass on the tab’s sound. Start again and leave “Also share ' +
+          'tab audio” on.'
+        : name === 'NotAllowedError' ? 'Not measured: sharing the tab was turned down.'
+        : 'Measuring here didn’t work (' + (msg || name || err) + ').');
+    });
+  }
+
+  function earSlot(e) {
+    var host = document.createElement('div');
+    e.box.appendChild(host);
+    var slot = { player: null, up: false, item: null, phase: 'idle', since: 0, run: null,
+                 busy: false, tried: false, final: false, speed: 1 };
+    slot.player = new YT.Player(host, {
+      host: EAR_HOST, height: '113', width: '200',
+      playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, modestbranding: 1, mute: 1 },
+      events: {
+        onReady: function () { if (ear === e) { slot.up = true; earPump(); } },
+        onStateChange: function (ev) { if (ear === e) earState(slot, ev.data); },
+        onError: function (ev) {
+          // 100: gone; 101 and 150: its owner allows no playing outside YouTube.
+          if (ear === e && slot.item) {
+            earDrop(slot, ev.data === 100 || ev.data === 101 || ev.data === 150 ? 'play' : null);
+          }
+        },
+        onAutoplayBlocked: function () {
+          if (ear === e && slot.phase === 'listening') {
+            earStop('Chrome didn’t let the page play the tracks. Click somewhere on the page and ' +
+              'start again.');
+          }
+        }
+      }
+    });
+    return slot;
+  }
+
+  // Load the item muted, from 30% in (past an intro; a second try 60%).
+  function earLoad(slot, item) {
+    var d = item.dur;
+    item.at = d >= 60 ? Math.round(d * (item.again ? 0.6 : 0.3)) : d >= 30 ? 10 : 0;
+    slot.item = item;
+    slot.phase = 'loading';
+    slot.since = Date.now();
+    try {
+      slot.player.mute();
+      slot.player.loadVideoById({ videoId: item.key, startSeconds: item.at });
+    } catch (err) { earDrop(slot, null); }
+  }
+
+  // The player plays the item's own video, from where it was sent: not an
+  // ad in front of it (another length), not before its start.
+  function earOwn(slot) {
+    var p = slot.player, item = slot.item, st, cur, dur, vid;
+    if (!item) return false;
+    try {
+      st = p.getPlayerState(); cur = p.getCurrentTime(); dur = p.getDuration();
+      vid = (p.getVideoData() || {}).video_id;
+    } catch (err) { return false; }
+    if (st !== 1 || vid !== item.key || !(cur >= item.at - 2)) return false;
+    return !(item.dur && dur && Math.abs(dur - item.dur) > Math.max(4, item.dur * 0.05));
+  }
+
+  function earState(slot, st) {
+    if (!slot.item) return;
+    if (slot.phase === 'loading' && st === 1) earHold(slot);
+    else if (st === 0) {  // the end of the video
+      if (slot.phase === 'listening') earAnalyse(slot, true);
+      else if (slot.phase === 'loading') {
+        // Sent past its end (the page had its length wrong): once more from the start.
+        if (slot.item.at > 0) { slot.item.dur = 0; earLoad(slot, slot.item); }
+        else earDrop(slot, 'play');
+      }
+    }
+  }
+
+  // There, past any ad: it waits at its start until it is its turn.
+  function earHold(slot) {
+    if (!earOwn(slot)) return;
+    try { slot.player.pauseVideo(); } catch (err) {}
+    slot.phase = 'held';
+    earPump();
+  }
+
+  function earPump() {
+    var e = ear;
+    if (!e || !e.slots.length) return;
+    if (!e.listening) {
+      var next = null, now = Date.now();
+      e.slots.forEach(function (s) {
+        if (s.phase === 'held' && (!next || s.item.n < next.item.n)) next = s;
+      });
+      // The track pressed goes first, worth a few seconds' wait while it loads.
+      var pressed = e.slots.some(function (s) {
+        return s.phase === 'loading' && s.item.n <= 0 && now - s.since < 8000 &&
+          (!next || s.item.n < next.item.n);
+      });
+      if (next && !pressed) earListen(next);
+    }
+    e.slots.forEach(function (s) {
+      if (ear === e && s.up && s.phase === 'idle' && e.queue.length) earLoad(s, e.queue.shift());
+    });
+    if (ear !== e) return;
+    if (!e.listening && !e.queue.length && e.slots.every(function (s) { return s.phase === 'idle'; })) {
+      earStop(null);
+      return;
+    }
+    earPaint();
+  }
+
+  function earListen(slot) {
+    ear.listening = slot;
+    slot.phase = 'listening';
+    slot.since = Date.now();
+    slot.run = null; slot.busy = false; slot.tried = false; slot.final = false;
+    // A second try goes at normal speed: the surest way.
+    slot.speed = slot.item.again ? 1 : EAR_SPEED;
+    try {
+      slot.player.setPlaybackRate(slot.speed);
+      slot.player.unMute();
+      slot.player.setVolume(100);
+      slot.player.playVideo();
+    } catch (err) { earDrop(slot, null); }
+  }
+
+  // A block of the tab's sound: kept while the item's own video plays.
+  function earChunk(ev) {
+    var e = ear, slot = e && e.listening;
+    if (!slot || !slot.item) return;
+    var d = ev.data.d, t = ev.data.t, run = slot.run, speed = 1;
+    try { speed = slot.player.getPlaybackRate() || 1; } catch (err) {}
+    var own = earOwn(slot);
+    // One stretch: the video itself, without a gap, at one speed.
+    if (!own || !run || t - run.t !== d.length || speed !== run.speed) {
+      slot.run = run = own ? { parts: [], n: 0, t: t, speed: speed } : null;
+      if (!own) return;
+    }
+    run.parts.push(d);
+    run.n += d.length;
+    run.t = t;
+    var music = (run.n / e.rate - EAR_SKIP) * run.speed;
+    if (!slot.busy && music >= (slot.tried ? EAR_MOST : EAR_FIRST)) earAnalyse(slot, false);
+  }
+
+  function earAnalyse(slot, final) {
+    var e = ear, run = slot.run, item = slot.item;
+    if (!e || !item) return;
+    if (slot.busy) { if (final) slot.final = true; return; }
+    var skip = Math.round(EAR_SKIP * e.rate);
+    if (!run || (run.n - skip) / e.rate * run.speed < TMIN_SECONDS) {
+      if (final) earDone(slot, null);
+      return;
+    }
+    var y = new Float32Array(run.n), o = 0, speed = run.speed;
+    run.parts.forEach(function (p) { y.set(p, o); o += p.length; });
+    y = y.subarray(skip);
+    var music = y.length / e.rate * speed;
+    slot.busy = true;
+    // Worked out while the sound goes on coming in.
+    setTimeout(function () {
+      if (ear !== e || slot.item !== item) return;
+      var r = tempoOf(resampleTo(y, e.rate, TSR), speed);
+      slot.busy = false;
+      if (r && r[1] >= SHAKY) earDone(slot, r);
+      else if (final || slot.final || music >= EAR_MOST - 1) {
+        earDone(slot, r && r[1] >= TMIN_CONFIDENCE ? r : null);
+      } else slot.tried = true;  // listen on, to EAR_MOST
+    }, 0);
+  }
+
+  function earFree(slot) {
+    try { slot.player.pauseVideo(); slot.player.mute(); } catch (err) {}
+    if (ear && ear.listening === slot) ear.listening = null;
+    slot.item = null; slot.phase = 'idle'; slot.run = null; slot.busy = false; slot.final = false;
+  }
+
+  function earDone(slot, r) {
+    var e = ear, item = slot.item;
+    earFree(slot);
+    if (r) { heardAdd(item.key, [r[0], r[1], 'h', today()], false); e.found++; }
+    else { heardAdd(item.key, [today(), 'beat'], true); e.beatless++; }
+    e.done++;
+    bpmShow();
+    if (heardDirty >= 6) heardSave().catch(function () {});
+    earPump();
+  }
+
+  // A video that didn't work out. why 'play': it won't play outside YouTube,
+  // kept as a miss. null: it didn't get going (or something broke), only
+  // skipped this time.
+  function earDrop(slot, why) {
+    var e = ear, item = slot.item;
+    earFree(slot);
+    if (!e || !item) return;
+    if (why) { heardAdd(item.key, [today(), why], true); e.unplayable++; bpmShow(); }
+    else e.skipped++;
+    e.done++;
+    earPump();
+  }
+
+  function earTick() {
+    var e = ear;
+    if (!e) return;
+    var now = Date.now();
+    if (!e.slots.some(function (s) { return s.up; })) {
+      if (now - e.started > 30000) earStop('The YouTube players didn’t start. Reload the page and try again.');
+      return;
+    }
+    e.slots.forEach(function (s) {
+      if (ear !== e || !s.item) return;
+      if (s.phase === 'loading') {
+        if (earOwn(s)) earHold(s);
+        else if (now - s.since > EAR_WAIT) earDrop(s, null);
+      } else if (s.phase === 'listening' && !s.busy && now - s.since > EAR_WAIT + EAR_MOST * 1000) {
+        var music = s.run ? (s.run.n / e.rate - EAR_SKIP) * s.run.speed : 0;
+        if (music >= TMIN_SECONDS) earAnalyse(s, true); else earDrop(s, null);
+      }
+    });
+    // One waiting for the pressed track: on, once that has had its time.
+    if (ear === e && !e.listening) earPump();
+  }
+
+  function earSummary(e) {
+    var parts = [];
+    if (e.found) parts.push(e.found + ' BPM' + (e.found === 1 ? '' : 's'));
+    if (e.beatless) parts.push(e.beatless + ' without a clear beat');
+    if (e.unplayable) parts.push(e.unplayable + ' that won’t play outside YouTube');
+    if (e.skipped) parts.push(e.skipped + ' that didn’t start (tried again next time)');
+    return parts.length ? 'Measured: ' + parts.join(', ') + '.' : 'Nothing measured.';
+  }
+
+  // The end of a round: finished (msg null), stopped, or it couldn't start.
+  function earStop(msg) {
+    var e = ear;
+    if (!e) return;
+    ear = null;
+    clearInterval(e.timer);
+    if (e.stream) e.stream.getTracks().forEach(function (t) { t.stop(); });
+    try { e.ctx.close(); } catch (err) {}
+    e.slots.forEach(function (s) { try { s.player.destroy(); } catch (err) {} });
+    if (e.box && e.box.parentNode) e.box.parentNode.removeChild(e.box);
+    earMark();
+    var text = msg ? msg + (e.done ? ' ' + earSummary(e) : '') : earSummary(e);
+    if (!e.found && !e.beatless && !e.unplayable) { earSay(text, { hide: 12000 }); return; }
+    if (!heardConnected()) {
+      earSay(text + ' Kept in this browser; connect on the Settings page to have them on your ' +
+        'other devices too.', { settings: true, hide: 20000 });
+      return;
+    }
+    earSay(text + ' Saving…', {});
+    heardSave().then(function () {
+      if (!ear) earSay(text + ' Saved, for all your devices.', { hide: 10000 });
+    }, function (err) {
+      var m = err && err.message || String(err);
+      if (!ear) {
+        earSay(text + ' Couldn’t save them for your other devices: ' + (/HTTP 403|Resource not accessible/i.test(m)
+          ? 'the connected token may not write to the repository (make one with Contents: Read ' +
+            'and write).' : m), { settings: true, hide: 30000 });
+      }
+    });
+  }
+
+  function earPaint() {
+    var e = ear;
+    if (!e) return;
+    var item = e.listening && e.listening.item;
+    earSay(!e.slots.length
+      ? 'Share this tab to measure ' + e.total + ' track' + (e.total === 1 ? '' : 's') + '…'
+      : 'Listening for BPMs · ' + e.done + ' of ' + e.total + ' · ' +
+        (item ? item.name : 'loading the next one…') +
+        (e.loud ? ' (this browser plays it out loud)' : ''), { stop: true });
+    earMark();
+  }
+
+  // The "BPM?" of the track being heard pulses and says so.
+  function earMark() {
+    var now = ear && ear.listening && ear.listening.item ? ear.listening.item.key : null;
+    for (var id in askTags) {
+      askTags[id].forEach(function (tag) {
+        var on = id === now;
+        if (on === tag.classList.contains('ear')) return;
+        tag.classList.toggle('ear', on);
+        tag.textContent = on ? 'listening…' : tag.classList.contains('tried') ? 'no beat' : 'BPM?';
+      });
+    }
+  }
+
+  function earSay(text, opts) {
+    if (!earEl) {
+      earEl = document.createElement('div');
+      earEl.className = 'dg-earbar';
+      earEl.setAttribute('role', 'status');
+      document.body.appendChild(earEl);
+      earEl.addEventListener('click', function (ev) {
+        var b = ev.target.closest ? ev.target.closest('button') : null;
+        var what = b && b.getAttribute('data-ear');
+        if (what === 'stop') earStop('Stopped.');
+        else if (what === 'settings') window.open(settingsHref(), '_blank', 'noopener');
+        else if (what === 'close') earEl.classList.remove('show');
+      });
+    }
+    var html = '<span class="t">' + esc(text) + '</span>' +
+      (opts.settings ? '<button type="button" data-ear="settings">Settings</button>' : '') +
+      (opts.stop ? '<button type="button" data-ear="stop">Stop</button>'
+        : '<button type="button" data-ear="close" aria-label="Close">×</button>');
+    // Only when it says something new: a Stop rebuilt mid-click would miss the click.
+    if (earEl.getAttribute('data-was') !== html) {
+      earEl.innerHTML = html;
+      earEl.setAttribute('data-was', html);
+    }
+    // Above the player's bar at the bottom, when that is up.
+    var bar = document.getElementById('nowbar');
+    earEl.style.bottom = (bar && bar.classList.contains('show') ? bar.offsetHeight + 12 : 16) + 'px';
+    earEl.classList.add('show');
+    clearTimeout(earHideTimer);
+    if (opts.hide) earHideTimer = setTimeout(function () { earEl.classList.remove('show'); }, opts.hide);
+  }
+
   // ---- reading the page ----
 
   // Rough, and only so that a seller pricing in another currency still
@@ -1475,7 +2379,7 @@ button.trashbtn.restore:hover { text-decoration: underline; }
       var counts = readCounts(el), payload = readPayload(el), link = el.querySelector('.title a');
       var rec = { el: el, price: readPrice(el), year: readYear(el), tags: {}, ok: true,
                   labels: readLabels(el), discogs: fromDiscogs(el), mine: null, why: null,
-                  gemTag: null, have: counts.have, want: counts.want, bpms: [], bpmTags: [],
+                  gemTag: null, have: counts.have, want: counts.want, bpms: [], bpmTags: [], askTags: [],
                   payload: payload, catno: readCatno(el, payload), trashed: null, bin: null };
       rec.keys = recordKeys(payload ? payload.description : (link ? link.textContent : ''),
                             payload ? payload.url : (link ? link.getAttribute('href') : ''),
@@ -1677,9 +2581,19 @@ button.trashbtn.restore:hover { text-decoration: underline; }
     build();
     addBins();
     document.addEventListener('click', onBin);
+    document.addEventListener('click', onAsk);
+    // Pressing play needs the tab's sound back: listening stops.
+    document.addEventListener('digest:play', function () {
+      if (ear) earStop('Stopped measuring: you started a track. What was measured is kept.');
+    });
+    // Whatever was measured and not yet saved, before the page goes away.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) heardSave().catch(function () {});
+    });
     apply();
     loadLabels(labelsLoaded);
     loadBpm(bpmLoaded);
+    loadHeard(heardLoaded);
     loadTrash(trashLoaded);
   }
 
@@ -1907,6 +2821,7 @@ button.trashbtn.restore:hover { text-decoration: underline; }
     if (btn === els.toggle) { openPanel(els.panel.hidden); return; }
     if (act === 'more') { showAll = !showAll; renderPalette(); return; }
     if (act === 'trash') { showTrash = !showTrash; apply(); return; }
+    if (act === 'hear') { earBegin(null); return; }
     if (act === 'undo') {
       if (undoState) state = undoState;
       undoState = null;
@@ -2177,17 +3092,26 @@ button.trashbtn.restore:hover { text-decoration: underline; }
   }
 
   function renderBpm() {
-    if (BPM === null) { els.bpmnote.textContent = 'Loading the BPM…'; return; }
-    if (BPM === false) {
-      els.bpmnote.textContent = 'No BPM measured for this page yet: they are added by the ' +
-        'daily run (track_bpm.py), a few minutes after the page itself.';
+    if (!bpmIn()) { els.bpmnote.textContent = 'Loading the BPM…'; return; }
+    var n = tracksAsk, them = n === 1 ? 'it' : 'them', ask = '';
+    if (n && canHear()) {
+      ask = ' <b>' + n + '</b> YouTube track' + (n === 1 ? ' has' : 's have') + ' none: ' +
+        '<button type="button" class="dgf-link" data-act="hear">measure ' + them + ' here</button>, ' +
+        'from the video itself. Chrome asks to share this tab; the page then plays ' + them +
+        ' silently, about ' + earMinutes(n) + ' in all, and listens.';
+    } else if (n) {
+      ask = ' The ' + n + ' YouTube track' + (n === 1 ? '' : 's') + ' without one can be ' +
+        'measured from the video itself in Chrome or Edge on a computer.';
+    }
+    if (!tracksBpm && BPM === false) {
+      els.bpmnote.innerHTML = 'No BPM measured for this page yet: they are added by the ' +
+        'daily run (track_bpm.py), a few minutes after the page itself.' + ask;
       return;
     }
     els.bpmnote.innerHTML = 'On this page <b>' + tracksBpm + '</b> of ' + tracksAll +
-      ' tracks have a BPM. It is measured from the shop’s own clip, or else from the ' +
-      '30-second preview Deezer has of the same track (YouTube’s sound can’t be measured); ' +
-      'a track Deezer doesn’t have gets none. ≈ marks a shaky reading. Point at a BPM to ' +
-      'see what was measured.';
+      ' tracks have a BPM. It is measured from the shop’s own clip, else from the ' +
+      '30-second preview Deezer has of the same track, else from the video itself, played ' +
+      'here in a browser. ≈ marks a shaky reading. Point at a BPM to see what was measured.' + ask;
   }
 
   function bpmText() {
@@ -2308,7 +3232,7 @@ button.trashbtn.restore:hover { text-decoration: underline; }
       return chip('data-wmin="' + v + '"', '≥ ' + v, state.want.max == null && state.want.min === v, n);
     }).concat([chip('data-wmore="1"', 'More wants than haves', state.want.more, more)]).join('') : '';
     [['price', unknownPrice], ['year', unknownYear], ['gem', unknownCounts],
-     ['have', unknownCounts], ['bpm', BPM ? unknownBpm : 0]].forEach(function (u) {
+     ['have', unknownCounts], ['bpm', bpmIn() && tracksBpm ? unknownBpm : 0]].forEach(function (u) {
       var box = mount.querySelector('[data-unknown="' + u[0] + '"]');
       // Without any of them on the page there is nothing to include or not.
       box.hidden = !u[1] && state[u[0]].unknown;
@@ -3554,7 +4478,14 @@ button.trashbtn.restore:hover { text-decoration: underline; }
   // viaStep: reached by next/previous or auto-advance rather than picked
   // by hand. A track like that which turns out to be dead is skipped; one
   // you picked yourself just greys out.
+  // Said whenever a track is started or picked up again: FILTER_JS stops
+  // listening for BPMs then, since that needs the tab's sound to itself.
+  function announcePlay() {
+    try { document.dispatchEvent(new CustomEvent('digest:play')); } catch (err) {}
+  }
+
   function playFrom(bar, fraction, viaStep) {
+    announcePlay();
     lastPressAt = Date.now();
     // Where a track was started, not a jump within the one playing.
     if (bar !== activeBar) rememberPress(fraction);
@@ -3585,10 +4516,10 @@ button.trashbtn.restore:hover { text-decoration: underline; }
     if (!isActiveTrack) { playFrom(bar, 0); return; }
     swapPending = false;  // a pause this soon after a swap is the listener's, not a failure
     if (isAudio) {
-      if (audioEl.paused) { safePlay(); } else { audioEl.pause(); }
+      if (audioEl.paused) { announcePlay(); safePlay(); } else { audioEl.pause(); }
     } else if (ytPlayer) {
       var state = ytPlayer.getPlayerState();
-      if (state === 1) { ytPlayer.pauseVideo(); } else { ytPlayer.playVideo(); }
+      if (state === 1) { ytPlayer.pauseVideo(); } else { announcePlay(); ytPlayer.playVideo(); }
     }
   }
 
@@ -3718,6 +4649,12 @@ button.trashbtn.restore:hover { text-decoration: underline; }
   // the structure or the icons change. The click/keyboard handlers above
   // are delegated on document, so rows added later still work.
   window.DigestPlayer = {
+    // Stop the track that plays, if any (FILTER_JS, before it listens for BPMs).
+    pause: function () {
+      swapPending = false;
+      if (activeEngine === 'audio') { audioEl.pause(); }
+      else if (activeEngine === 'yt' && ytPlayer) { try { ytPlayer.pauseVideo(); } catch (err) {} }
+    },
     trackRowHtml: function (t) {
       var esc = function (s) {
         return String(s == null ? '' : s)

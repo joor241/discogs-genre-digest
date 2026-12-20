@@ -47,8 +47,10 @@ window.DigestLikes = (function () {
   // publish workflow's own -X ours race fix, just done client-side here
   // since there's no git working copy to merge. A file that isn't there yet
   // (trash.json before the first record goes in) is made by the first write.
-  function mutateFile(path, message, mutator, attempt) {
-    attempt = attempt || 0;
+  // opts.serialize: how to write it out (default: indented JSON).
+  function mutateFile(path, message, mutator, opts) {
+    opts = opts || {};
+    var attempt = opts.attempt || 0;
     if (!getToken()) return Promise.reject(new Error("Not connected"));
     var name = path.split("/").pop();
     return ghFetch("/contents/" + path, { cache: "no-store" }).then(function (res) {
@@ -61,7 +63,7 @@ window.DigestLikes = (function () {
       var updated = mutator(current);
       var body = {
         message: message,
-        content: b64encode(JSON.stringify(updated, null, 2)),
+        content: b64encode(opts.serialize ? opts.serialize(updated) : JSON.stringify(updated, null, 2)),
       };
       if (file.sha) body.sha = file.sha;
       return ghFetch("/contents/" + path, {
@@ -71,7 +73,7 @@ window.DigestLikes = (function () {
       }).then(function (putRes) {
         // 422: made by someone else in the meantime, so a sha was needed after all.
         if ((putRes.status === 409 || (putRes.status === 422 && !file.sha)) && attempt < 2) {
-          return mutateFile(path, message, mutator, attempt + 1);
+          return mutateFile(path, message, mutator, Object.assign({}, opts, { attempt: attempt + 1 }));
         }
         if (!putRes.ok) {
           return putRes.text().then(function (t) {
@@ -106,6 +108,39 @@ window.DigestLikes = (function () {
       urls.forEach(function (url) { delete copy[url]; });
       return copy;
     });
+  }
+
+  // BPMs a digest page measured itself, from the YouTube video (see "the BPM,
+  // measured in this tab" in FILTER_JS): docs/bpm_heard.json, video id ->
+  // [bpm, confidence, "h", "YYYY-MM-DD"], and the misses, id -> [date,
+  // "beat" | "play"]. Entries older than keepDays go, so it stays small.
+  function saveHeard(bpm, miss, keepDays) {
+    return mutateFile("docs/bpm_heard.json", "Update measured BPM", function (file) {
+      var out = { v: 1, bpm: Object.assign({}, file.bpm), miss: Object.assign({}, file.miss) };
+      Object.keys(bpm || {}).forEach(function (id) { out.bpm[id] = bpm[id]; delete out.miss[id]; });
+      Object.keys(miss || {}).forEach(function (id) { out.miss[id] = miss[id]; delete out.bpm[id]; });
+      if (keepDays) {
+        var cut = new Date(Date.now() - keepDays * 864e5).toISOString().slice(0, 10);
+        Object.keys(out.bpm).forEach(function (id) {
+          if (String(out.bpm[id][3] || "") < cut) delete out.bpm[id];
+        });
+        Object.keys(out.miss).forEach(function (id) {
+          if (String(out.miss[id][0] || "") < cut) delete out.miss[id];
+        });
+      }
+      return out;
+    }, { serialize: heardJson });
+  }
+
+  // One track to a line: small, and each change a line of its own in the history.
+  function heardJson(data) {
+    function part(name) {
+      var ids = Object.keys(data[name]).sort();
+      return JSON.stringify(name) + ":{" + (ids.length ? "\n" + ids.map(function (id) {
+        return JSON.stringify(id) + ":" + JSON.stringify(data[name][id]);
+      }).join(",\n") + "\n" : "") + "}";
+    }
+    return '{"v":1,' + part("bpm") + "," + part("miss") + "}\n";
   }
 
   // Where a like came from, kept with it so the Likes page can say so. A
@@ -217,5 +252,6 @@ window.DigestLikes = (function () {
     unlikeItem: unlikeItem,
     trashItem: trashItem,
     untrashItems: untrashItems,
+    saveHeard: saveHeard,
   };
 })();

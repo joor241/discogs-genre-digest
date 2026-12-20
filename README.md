@@ -1011,6 +1011,22 @@ when artist, title and remix all fit. A track found nowhere gets no BPM, and
 measured. The results are `docs/bpm/<day>.json`, one per page;
 `python track_bpm.py --days 7` fills in the last week by hand.
 
+**Measured here.** A YouTube track that has no BPM gets a **BPM?** button in
+its place. Press it (or *measure them here* in the BPM section) in Chrome or
+Edge on a computer, and the page asks to share this tab. Say yes and it plays
+the tracks without a BPM in hidden players, silently (the sound goes to the
+page, not to your speakers), and measures them with the same maths as
+`track_bpm.py`. It starts 30% in and plays at double speed, 12 seconds of
+music a track (24 when the beat is shaky), so a page's worth takes minutes:
+on 24 clips with a known tempo double speed gave the same BPM as normal
+speed, a third faster. The next tracks load while one is heard, and only the
+video itself counts: during an ad or while one loads it doesn't listen.
+Pressing play on a track stops it, keeping what was measured. A track with no
+clear beat shows **no beat**; press it to try again further in, at normal
+speed. The results stay in the browser and, with the token from the Settings
+page, go into `docs/bpm_heard.json` for every device: the number and the
+date, no sound. A video that won't play outside YouTube is left alone.
+
 **Haves & wants** filters on the Discogs counts themselves: a range for each
 (say at most 50 haves, at least 100 wants), quick steps like *≤ 25* and
 *≥ 250*, and *More wants than haves*, the records more people are looking for
@@ -1169,3 +1185,4 @@ To test the email path too, also set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` and
 | `repatch_pages.py` | Brings the filter and player in already published pages up to date. |
 | `track_bpm.py` | Measures each track's tempo into `docs/bpm/<day>.json` (daily run step). |
 | `docs/bpm/*.json` | The tempo of each page's tracks. Written by the workflow; pruned with the pages. |
+| `docs/bpm_heard.json` | BPMs measured in a browser (the **BPM?** button): number and date per YouTube video, kept 120 days. Written only from the browser. |
