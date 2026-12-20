@@ -41,39 +41,70 @@ window.DigestLikes = (function () {
       .catch(function () { return {}; });
   }
 
-  // Retries once on a 409 (another device wrote likes.json between this
-  // read and this write) by re-reading and re-applying the same mutation --
-  // same principle as the publish workflow's own -X ours race fix, just
-  // done client-side here since there's no git working copy to merge.
-  function mutateLikes(mutator, attempt) {
+  // Read a JSON file of the repo, change it, write it back. Retries on a 409
+  // (another device wrote the file between this read and this write) by
+  // re-reading and re-applying the same mutation -- same principle as the
+  // publish workflow's own -X ours race fix, just done client-side here
+  // since there's no git working copy to merge. A file that isn't there yet
+  // (trash.json before the first record goes in) is made by the first write.
+  function mutateFile(path, message, mutator, attempt) {
     attempt = attempt || 0;
     if (!getToken()) return Promise.reject(new Error("Not connected"));
-    return ghFetch("/contents/docs/likes.json").then(function (res) {
-      if (!res.ok) throw new Error("Could not read likes.json: HTTP " + res.status);
+    var name = path.split("/").pop();
+    return ghFetch("/contents/" + path, { cache: "no-store" }).then(function (res) {
+      if (res.status === 404) return { content: "", sha: "" };
+      if (!res.ok) throw new Error("Could not read " + name + ": HTTP " + res.status);
       return res.json();
     }).then(function (file) {
       var current;
-      try { current = JSON.parse(b64decode(file.content)); } catch (e) { current = {}; }
+      try { current = file.content ? JSON.parse(b64decode(file.content)) : {}; } catch (e) { current = {}; }
       var updated = mutator(current);
       var body = {
-        message: "Update likes",
+        message: message,
         content: b64encode(JSON.stringify(updated, null, 2)),
-        sha: file.sha,
       };
-      return ghFetch("/contents/docs/likes.json", {
+      if (file.sha) body.sha = file.sha;
+      return ghFetch("/contents/" + path, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }).then(function (putRes) {
-        if (putRes.status === 409 && attempt < 2) return mutateLikes(mutator, attempt + 1);
+        // 422: made by someone else in the meantime, so a sha was needed after all.
+        if ((putRes.status === 409 || (putRes.status === 422 && !file.sha)) && attempt < 2) {
+          return mutateFile(path, message, mutator, attempt + 1);
+        }
         if (!putRes.ok) {
           return putRes.text().then(function (t) {
-            throw new Error("Saving likes failed: HTTP " + putRes.status +
+            throw new Error("Saving " + name + " failed: HTTP " + putRes.status +
               (t ? " - " + t.slice(0, 180) : ""));
           });
         }
         return updated;
       });
+    });
+  }
+
+  function mutateLikes(mutator) {
+    return mutateFile("docs/likes.json", "Update likes", mutator);
+  }
+
+  // The records thrown out as "not interested" (the bin on a digest page,
+  // see FILTER_JS): docs/trash.json, url -> what the page knew of it. The
+  // daily run leaves them out from then on, also when another shop lists
+  // the same record.
+  function trashItem(entry) {
+    return mutateFile("docs/trash.json", "Update trash", function (trash) {
+      var copy = Object.assign({}, trash);
+      copy[entry.url] = Object.assign({}, entry, { trashed_at: new Date().toISOString() });
+      return copy;
+    });
+  }
+
+  function untrashItems(urls) {
+    return mutateFile("docs/trash.json", "Update trash", function (trash) {
+      var copy = Object.assign({}, trash);
+      urls.forEach(function (url) { delete copy[url]; });
+      return copy;
     });
   }
 
@@ -184,5 +215,7 @@ window.DigestLikes = (function () {
     fetchLikes: fetchLikes,
     likeItem: likeItem,
     unlikeItem: unlikeItem,
+    trashItem: trashItem,
+    untrashItems: untrashItems,
   };
 })();

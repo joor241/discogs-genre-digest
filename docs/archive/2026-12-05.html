@@ -373,6 +373,42 @@ html.dgf-wait .dgf::before {
 .dgf-gemrows label { display: inline-flex; align-items: center; gap: 6px; }
 .dgf .dgf-gemrows input[type="number"] { width: 72px; }
 .dgf-gemnote { margin-top: 9px; }
+/* Not interested: the bin by the heart (FILTER_JS puts it there), a record
+   thrown out but shown again to restore it, and the note with Undo. */
+.dg-acts { white-space: nowrap; }
+button.trashbtn {
+  display: inline-flex; align-items: center; vertical-align: middle;
+  background: transparent; border: 0; cursor: pointer; font-family: inherit;
+  color: #55555e; padding: 0 0 0 9px; line-height: 1;
+}
+button.trashbtn:hover { color: #e8e8ea; }
+button.trashbtn:disabled { opacity: .5; cursor: default; }
+button.trashbtn.restore { color: #6ea8ff; font-size: 12px; }
+button.trashbtn.restore:hover { text-decoration: underline; }
+.wrap > .rec.dg-trashed { opacity: .42; }
+.wrap > .rec.dg-trashed:hover, .wrap > .rec.dg-trashed:focus-within { opacity: .85; }
+.dgf-trashlink { font-size: inherit; color: #8a8a92; }
+.dgf-trashlink[aria-pressed="true"] { color: #6ea8ff; }
+.dg-toast {
+  position: fixed; left: 50%; bottom: 16px; z-index: 70; max-width: min(560px, calc(100vw - 24px));
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 14px;
+  background: #1d1d23; border: 1px solid #33333b; border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.5); color: #c9c9cf; font-size: 13px;
+}
+.dg-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.dg-toast .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-toast button {
+  flex: none; background: transparent; border: 0; padding: 2px 4px; cursor: pointer;
+  color: #6ea8ff; font: inherit; font-weight: 600;
+}
+/* Haves & wants: two ranges, each with its name in front. */
+.dgf-countrow { display: flex; align-items: center; gap: 10px; }
+.dgf-countrow + .dgf-chips { margin-top: 7px; }
+.dgf-chips + .dgf-countrow { margin-top: 12px; }
+.dgf-countname { flex: none; width: 48px; color: #9a9aa2; }
+.dgf-countnote { margin-top: 9px; }
 /* inline-flex: only the tags themselves open the explanation, not the empty
    width beside them. */
 .dg-why {
@@ -427,7 +463,9 @@ html.dgf-wait .dgf::before {
 (function () {
   try {
     var s = JSON.parse(localStorage.getItem('digest.filter.v1') || 'null');
-    if (!s || !s.live) return;
+    // Records you threw out (FILTER_JS's trash) stay out of sight too.
+    var trash = parseInt(localStorage.getItem('digest.trash.n') || '0', 10) > 0;
+    if (!(s && s.live) && !trash) return;
     var root = document.documentElement;
     root.classList.add('dgf-wait');
     setTimeout(function () { root.classList.remove('dgf-wait'); }, 8000);
@@ -906,7 +944,7 @@ html.dgf-wait .dgf::before {
       wireTips();
     }
     apply();
-    if (!bpmWaiting()) root.classList.remove('dgf-wait');
+    if (!waiting()) root.classList.remove('dgf-wait');
   }
 
   // ---- tempo ----
@@ -982,7 +1020,7 @@ html.dgf-wait .dgf::before {
       }
     }
     apply();
-    if (!mineWaiting()) root.classList.remove('dgf-wait');
+    if (!waiting()) root.classList.remove('dgf-wait');
   }
 
   // A record with a track in the range; without a measured track, as
@@ -997,6 +1035,360 @@ html.dgf-wait .dgf::before {
   }
 
   function bpmWaiting() { return isLive() && rangeSet(state.bpm) && BPM === null; }
+
+  // ---- not interested: the trash ----
+  //
+  // The bin by each record's heart throws it out: it goes from this page, from
+  // every other day's page, and the daily run leaves it out of the mail and
+  // the page from then on (drop_trashed in the Python). trash.json in docs/
+  // holds them, written through likes.js with the same GitHub token as the
+  // likes. A record counts as the same one when it shares any of these keys
+  // with one in the trash, so another shop's copy goes as well:
+  //   u: the listing's own address
+  //   r: the Discogs release
+  //   t: artist and title, without the format ("(12", EP)", "(12inch)", "(excl)")
+  //   a: catalogue number and artist
+  // A repress is the same music, so the artist and title take it along too.
+  // record_keys() in the Python computes exactly these: change both or neither.
+  var TRASH = null;       // null: loading; then url -> entry, {} when there is none
+  var showTrash = false;  // the trashed records shown again, to restore one
+  var TRASH_LOCAL = 'digest.trash.local';
+  // How long a change made here outlasts the site's copy of trash.json:
+  // GitHub Pages takes a minute or two to publish it, and caches it ten.
+  var TRASH_GRACE = 20 * 60 * 1000;
+
+  var ENTITY = /&(#x[0-9a-fA-F]+|#\d+|amp|quot|apos|lt|gt|nbsp);/g;
+  var ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+  function unent(s) {
+    return String(s == null ? '' : s).replace(ENTITY, function (m, name) {
+      if (name.charAt(0) !== '#') return ENTITIES[name];
+      return String.fromCodePoint(name.charAt(1) === 'x' ? parseInt(name.slice(2), 16)
+                                                         : parseInt(name.slice(1), 10));
+    });
+  }
+  function fold(s) {
+    return unent(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+  function words(s) { return fold(s).match(/[a-z0-9]+/g) || []; }
+  function setOf(list) { var o = {}; list.forEach(function (w) { o[w] = 1; }); return o; }
+
+  var FORMAT_WORDS = setOf(('inch lp ep cd cdr dvd vinyl single maxi promo comp re rp rm ' +
+    'tp wl w lbl sil sti ora etch spe enh car mp mixed quad ltd excl exclusive reissue ' +
+    'repress remastered remaster album mini rpm whi white label unofficial mono stereo dlx ' +
+    'num smplr sampler test pressing cass file mp3 wav flac gat box set edition limited ' +
+    'coloured colored clear marbled splatter gatefold gram heavyweight double triple pack ' +
+    'picture pic etched sided hand stamped numbered copy copies only and s x lps eps cds ' +
+    'prot club shape acetate lathe flexi red blue green yellow pink orange purple black gold ' +
+    'silver grey gray transparent translucent').split(' '));
+  var FORMAT_TOKEN = /^(\d+|\d+x|\d+x\d+|\d+x?(lp|cd|ep|inch)s?|\d+g|\d+rpm)$/;
+  var TRAILING_BRACKET = /\s*[(\[]([^()\[\]]*)[)\]]\s*$/;
+  var CONNECTORS = setOf('and feat ft featuring vs versus x presents pres the with meets'.split(' '));
+  var VARIOUS = setOf(['various', 'various artists', 'va', 'v a', 'artists various']);
+  var UNKNOWN_ARTISTS = setOf(['', 'unknown', 'unknown artist', 'anonymous', 'no artist']);
+  var GENERIC_TITLES = setOf(['', 'untitled', 'unknown', 's t', 'st', 'ep', 'lp', 'remixes',
+    'the remixes', 'sampler', 'various', 'tba', 'tbc', 'no title', 'unknown title']);
+
+  function isFormat(inner) {
+    var w = words(inner.replace(/"/g, ' inch '));
+    return w.length > 0 && w.every(function (x) { return FORMAT_WORDS[x] || FORMAT_TOKEN.test(x); });
+  }
+
+  // "Artist - Title (12", EP)" -> the two keys, '' for one too vague to go on.
+  function artistKey(artist) {
+    var w = words(unent(artist).replace(/\s*\(\d+\)/g, '').replace(/\*/g, ' '));
+    var all = w.join(' ');
+    if (VARIOUS[all]) return 'various';
+    if (UNKNOWN_ARTISTS[all]) return '';
+    var keep = setOf(w.filter(function (x) { return !CONNECTORS[x]; }));
+    return Object.keys(keep).sort().join(' ');
+  }
+  function titleKey(title) {
+    for (var m = TRAILING_BRACKET.exec(title); m && isFormat(m[1]); m = TRAILING_BRACKET.exec(title)) {
+      title = title.slice(0, m.index);
+    }
+    var w = words(title);
+    if (w.length > 1 && w[w.length - 1] === 'ep') w.pop();
+    var all = w.join(' ');
+    return GENERIC_TITLES[all] ? '' : all;
+  }
+  function catnoKey(catno) {
+    var key = words(unent(catno).trim().split(/,\s+/)[0]).join('');
+    return key && key !== 'none' && /\d/.test(key) ? key : '';
+  }
+
+  function recordKeys(desc, url, rid, catno) {
+    var keys = [];
+    if (url) keys.push('u:' + url);
+    if (rid) keys.push('r:' + rid);
+    var text = unent(desc).trim(), cut = /\s+[-\u2013\u2014]\s+/.exec(text);
+    var a = cut ? artistKey(text.slice(0, cut.index)) : '';
+    var t = cut ? titleKey(text.slice(cut.index + cut[0].length)) : '';
+    if (a && t) keys.push('t:' + a + '|' + t);
+    var c = catnoKey(catno);
+    if (c && a && a !== 'various') keys.push('a:' + c + '|' + a);
+    return keys;
+  }
+
+  // The catalogue number: in the like payload on pages since the trash, else
+  // out of the fine print ("Label - catno - year", "Label - catno", "catno").
+  function readCatno(el, payload) {
+    if (payload && typeof payload.catno === 'string') return payload.catno;
+    var fp = el.querySelector('.fineprint');
+    var first = fp && fp.firstChild;
+    if (!first || first.nodeType !== 3) return '';
+    var parts = first.nodeValue.replace(/[\s·]+$/, '').split(' - ').map(function (p) { return p.trim(); });
+    if (payload && payload.release_id && parts.length > 1 && /^(19|20)\d\d$/.test(parts[parts.length - 1])) {
+      parts.pop();
+    }
+    return parts.length === 1 ? parts[0] : parts.slice(1).join(' - ');
+  }
+
+  function readPayload(el) {
+    var btn = el.querySelector('.likebtn[data-like-payload]');
+    try { return JSON.parse(btn.getAttribute('data-like-payload')) || null; } catch (err) { return null; }
+  }
+
+  // What trash.json keeps of a record: enough to know it again anywhere.
+  function trashEntry(rec) {
+    var p = rec.payload || {}, link = rec.el.querySelector('.title a');
+    var entry = {
+      description: p.description || (link ? link.textContent : ''),
+      url: p.url || (link ? link.getAttribute('href') : ''),
+      store: p.store || '', catno: rec.catno || ''
+    };
+    if (p.release_id) entry.release_id = p.release_id;
+    var day = pageDay();
+    if (day) entry.date = day;
+    return entry;
+  }
+
+  function entryKeys(e) { return recordKeys(e.description, e.url, e.release_id, e.catno); }
+
+  // This browser's own changes of the last few minutes: they win over the
+  // site's copy of trash.json, which may not have caught up with them yet.
+  function trashLocal() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(TRASH_LOCAL) || 'null'); } catch (err) {}
+    var now = Date.now(), out = { add: {}, del: {} };
+    if (raw && typeof raw === 'object') {
+      ['add', 'del'].forEach(function (k) {
+        var m = raw[k] || {};
+        for (var u in m) if (m[u] && now - (m[u].at || 0) < TRASH_GRACE) out[k][u] = m[u];
+      });
+    }
+    return out;
+  }
+  // how: 'add' (thrown out here), 'del' (restored here) or '' (forget the
+  // change: saving it failed, so the site's copy is right after all).
+  function trashRemember(url, how, entry) {
+    var local = trashLocal();
+    delete local.add[url]; delete local.del[url];
+    if (how === 'add') local.add[url] = { at: Date.now(), entry: entry };
+    else if (how === 'del') local.del[url] = { at: Date.now() };
+    try {
+      localStorage.setItem(TRASH_LOCAL, JSON.stringify(local));
+      // FILTER_EARLY_JS keeps the page out of sight while trash.json loads
+      // when there is any: no thrown-out record shows for a moment first.
+      localStorage.setItem('digest.trash.n', String(Object.keys(TRASH || {}).length));
+    } catch (err) {}
+  }
+
+  function loadTrash(done) {
+    fetchJson(siteUrls('trash.json'), function (d) { return typeof d === 'object'; }, done);
+  }
+
+  function trashLoaded(data) {
+    var site = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    var local = trashLocal();
+    TRASH = {};
+    for (var u in site) if (site[u] && typeof site[u] === 'object' && !local.del[u]) TRASH[u] = site[u];
+    for (var v in local.add) TRASH[v] = local.add[v].entry;
+    try { localStorage.setItem('digest.trash.n', String(Object.keys(TRASH).length)); } catch (err) {}
+    markTrash();
+    apply();
+    if (!waiting()) root.classList.remove('dgf-wait');
+  }
+
+  // rec.trashed: the urls of the trash entries that hide it (perhaps another
+  // shop's copy, or two of them), null when none does.
+  function markTrash() {
+    var bad = {};
+    for (var u in TRASH || {}) {
+      entryKeys(TRASH[u]).forEach(function (k) { (bad[k] = bad[k] || []).push(u); });
+    }
+    recs.forEach(function (rec) {
+      var by = {};
+      rec.keys.forEach(function (k) { (bad[k] || []).forEach(function (v) { by[v] = 1; }); });
+      var urls = Object.keys(by);
+      rec.trashed = urls.length ? urls : null;
+      paintBin(rec);
+    });
+  }
+
+  // Only worth keeping the page hidden for when this browser has seen a
+  // trash before (FILTER_EARLY_JS goes by the same number).
+  var trashKnown = 0;
+  try { trashKnown = parseInt(localStorage.getItem('digest.trash.n') || '0', 10) || 0; } catch (err) {}
+  function trashWaiting() { return TRASH === null && trashKnown > 0; }
+  function waiting() { return mineWaiting() || bpmWaiting() || trashWaiting(); }
+  function trashedCount() {
+    var n = 0;
+    for (var i = 0; i < recs.length; i++) if (recs[i].trashed) n++;
+    return n;
+  }
+
+  var ICON_BIN = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" ' +
+    'focusable="false"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-1 12H7z' +
+    'm4 2v8h1.5v-8zm3.5 0v8H15v-8z"/></svg>';
+
+  // The bin goes next to the heart; on a thrown-out record shown again it
+  // says Restore instead.
+  function addBins() {
+    recs.forEach(function (rec) {
+      var meta = rec.el.querySelector('.meta');
+      if (!meta || rec.bin) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'trashbtn';
+      // Heart and bin as one, so a narrow screen wraps them together.
+      var heart = meta.querySelector('.likebtn'), both = document.createElement('span');
+      both.className = 'dg-acts';
+      if (heart) { meta.insertBefore(both, heart); both.appendChild(heart); }
+      else meta.appendChild(both);
+      both.appendChild(btn);
+      rec.bin = btn;
+      paintBin(rec);
+    });
+  }
+
+  function paintBin(rec) {
+    var btn = rec.bin;
+    if (!btn) return;
+    if (rec.trashed) {
+      btn.innerHTML = 'Restore';
+      btn.classList.add('restore');
+      btn.title = 'You threw this out' + (rec.trashed.indexOf((rec.payload || {}).url) === -1
+        ? ' (another shop’s copy of it)' : '') + '. Restore it here and in future digests.';
+      btn.setAttribute('aria-label', 'Restore this record');
+    } else {
+      btn.innerHTML = ICON_BIN;
+      btn.classList.remove('restore');
+      btn.title = 'Not interested: hide this record here, on the other days’ pages and in ' +
+        'future digests, also when another shop lists it';
+      btn.setAttribute('aria-label', 'Not interested: hide this record');
+    }
+  }
+
+  function settingsHref() {
+    var link = document.querySelector('.topnav a[href*="settings.html"]');
+    return link ? link.href : 'settings.html';
+  }
+
+  function onBin(ev) {
+    var btn = ev.target.closest ? ev.target.closest('.trashbtn') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    var rec = null;
+    for (var i = 0; i < recs.length; i++) if (recs[i].bin === btn) { rec = recs[i]; break; }
+    if (!rec || btn.disabled || TRASH === null) return;
+    var api = window.DigestLikes;
+    if (!api || !api.getToken || !api.getToken()) {
+      btn.title = 'Connect on the Settings page to keep a trash across your devices';
+      window.open(settingsHref(), '_blank', 'noopener');
+      return;
+    }
+    if (!api.trashItem) {
+      // likes.js from before the trash, still in the browser's cache.
+      alert('This page still has an older copy of its scripts. Reload it and try again.');
+      return;
+    }
+    if (rec.trashed) restore(rec.trashed, btn); else throwOut(rec, btn);
+  }
+
+  // One write at a time, in order: an Undo straight after a throw must not
+  // read trash.json before the throw is in it.
+  var trashQueue = Promise.resolve();
+  function queued(fn) {
+    var p = trashQueue.then(fn);
+    trashQueue = p.catch(function () {});
+    return p;
+  }
+
+  function throwOut(rec, btn) {
+    var entry = trashEntry(rec), url = entry.url;
+    if (!url) return;
+    TRASH = Object.assign({}, TRASH);
+    TRASH[url] = entry;
+    trashRemember(url, 'add', entry);
+    markTrash(); apply();
+    toast('Thrown out: ' + entry.description, 'Undo', function () { restore([url], null); });
+    if (btn) btn.disabled = true;
+    queued(function () { return window.DigestLikes.trashItem(entry); }).catch(function (err) {
+      TRASH = Object.assign({}, TRASH);
+      delete TRASH[url];
+      trashRemember(url, '');
+      markTrash(); apply();
+      trashFailed(err);
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+
+  function restore(urls, btn) {
+    var entries = {};
+    TRASH = Object.assign({}, TRASH);
+    urls.forEach(function (u) {
+      entries[u] = TRASH[u];
+      delete TRASH[u];
+      trashRemember(u, 'del');
+    });
+    markTrash(); apply();
+    if (btn) btn.disabled = true;
+    queued(function () { return window.DigestLikes.untrashItems(urls); }).catch(function (err) {
+      TRASH = Object.assign({}, TRASH);
+      urls.forEach(function (u) {
+        if (entries[u]) TRASH[u] = entries[u];
+        trashRemember(u, '');
+      });
+      markTrash(); apply();
+      trashFailed(err);
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+
+  function trashFailed(err) {
+    var msg = err && err.message || String(err);
+    alert(/HTTP 403/.test(msg) || /Resource not accessible/i.test(msg)
+      ? 'Could not save this: the connected token may not write to the repository. Go to ' +
+        'Settings, forget the token, and make a new one with Contents: Read and write.'
+      : 'Could not save this: ' + msg);
+  }
+
+  var toastEl = null, toastTimer = null;
+  function toast(text, action, onAction) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'dg-toast';
+      toastEl.setAttribute('role', 'status');
+      document.body.appendChild(toastEl);
+      toastEl.addEventListener('click', function (ev) {
+        if (!ev.target.closest('button')) return;
+        var fn = toastEl.onAction;
+        hideToast();
+        if (fn) fn();
+      });
+    }
+    toastEl.innerHTML = '<span class="t">' + esc(text) + '</span>' +
+      (action ? '<button type="button">' + esc(action) + '</button>' : '');
+    toastEl.onAction = onAction;
+    // Above the player's bar at the bottom, when that is up.
+    var bar = document.getElementById('nowbar');
+    toastEl.style.bottom = (bar && bar.classList.contains('show') ? bar.offsetHeight + 12 : 16) + 'px';
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 7000);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (toastEl) { toastEl.classList.remove('show'); toastEl.onAction = null; }
+  }
 
   // ---- reading the page ----
 
@@ -1080,10 +1472,14 @@ html.dgf-wait .dgf::before {
         continue;
       }
       if (!el.classList.contains('rec')) continue;
-      var counts = readCounts(el);
+      var counts = readCounts(el), payload = readPayload(el), link = el.querySelector('.title a');
       var rec = { el: el, price: readPrice(el), year: readYear(el), tags: {}, ok: true,
                   labels: readLabels(el), discogs: fromDiscogs(el), mine: null, why: null,
-                  gemTag: null, have: counts.have, want: counts.want, bpms: [], bpmTags: [] };
+                  gemTag: null, have: counts.have, want: counts.want, bpms: [], bpmTags: [],
+                  payload: payload, catno: readCatno(el, payload), trashed: null, bin: null };
+      rec.keys = recordKeys(payload ? payload.description : (link ? link.textContent : ''),
+                            payload ? payload.url : (link ? link.getAttribute('href') : ''),
+                            payload ? payload.release_id : null, rec.catno);
       var names = readTags(el);
       for (var i = 0; i < names.length; i++) rec.tags[norm(names[i])] = names[i];
       recs.push(rec);
@@ -1111,6 +1507,8 @@ html.dgf-wait .dgf::before {
              price: { min: null, max: null, unknown: true },
              year: { min: null, max: null, unknown: true },
              bpm: { min: null, max: null, unknown: true },
+             have: { min: null, max: null, unknown: true },
+             want: { min: null, max: null, unknown: true, more: false },
              genre: { join: 'and', rules: [] } };
   }
 
@@ -1133,10 +1531,13 @@ html.dgf-wait .dgf::before {
       // Emptied on purpose is null (any); never set is the default.
       if (k in gm) s.gem[k] = num(gm[k]);
     });
-    ['price', 'year', 'bpm'].forEach(function (k) {
+    ['price', 'year', 'bpm', 'have', 'want'].forEach(function (k) {
       var r = raw[k] || {};
       s[k] = { min: num(r.min), max: num(r.max), unknown: r.unknown !== false };
     });
+    // One box says whether records without Discogs counts stay: both ranges follow it.
+    s.want.unknown = s.have.unknown;
+    s.want.more = (raw.want || {}).more === true;
     var g = raw.genre || {};
     s.genre.join = g.join === 'or' ? 'or' : 'and';
     (Array.isArray(g.rules) ? g.rules : []).forEach(function (r) {
@@ -1159,7 +1560,8 @@ html.dgf-wait .dgf::before {
   function liveRules() { return state.genre.rules.filter(function (r) { return r.tags.length; }); }
   function hasCriteria() {
     return !!state.mine || state.gem.on || rangeSet(state.price) || rangeSet(state.year) ||
-      rangeSet(state.bpm) || liveRules().length > 0;
+      rangeSet(state.bpm) || rangeSet(state.have) || rangeSet(state.want) || state.want.more ||
+      liveRules().length > 0;
   }
   function isLive() { return state.on && hasCriteria(); }
 
@@ -1234,7 +1636,17 @@ html.dgf-wait .dgf::before {
     if (rangeSet(state.price) && !inRange(state.price, rec.price)) return false;
     if (rangeSet(state.year) && !inRange(state.year, rec.year)) return false;
     if (rangeSet(state.bpm) && !bpmOk(rec)) return false;
+    if (rangeSet(state.have) && !inRange(state.have, rec.have)) return false;
+    if (rangeSet(state.want) && !inRange(state.want, rec.want)) return false;
+    if (state.want.more && !wantedMore(rec)) return false;
     return genreOk(rec, rules);
+  }
+
+  // More people looking for it than owning it: sought after, and often scarce.
+  // A record without Discogs counts goes with the "without counts" box.
+  function wantedMore(rec) {
+    if (rec.have == null && rec.want == null) return state.have.unknown;
+    return (rec.want || 0) > (rec.have || 0);
   }
 
   // ---- the page itself ----
@@ -1242,6 +1654,7 @@ html.dgf-wait .dgf::before {
   var data, recs, sections, state, mount, els, active = 0, showAll = false;
   var tagList = [], tagByKey = {}, decades = [], priceRange = null;
   var unknownPrice = 0, unknownYear = 0, unknownCounts = 0, thisYear = new Date().getFullYear();
+  var countMax = { have: 0, want: 0 };
 
   function start() {
     data = readPage();
@@ -1262,9 +1675,12 @@ html.dgf-wait .dgf::before {
     state = load();
     active = Math.max(0, state.genre.rules.length - 1);
     build();
+    addBins();
+    document.addEventListener('click', onBin);
     apply();
     loadLabels(labelsLoaded);
     loadBpm(bpmLoaded);
+    loadTrash(trashLoaded);
   }
 
   function summarisePage() {
@@ -1280,6 +1696,8 @@ html.dgf-wait .dgf::before {
       if (rec.year == null) unknownYear++;
       else { var d = Math.floor(rec.year / 10) * 10; byDecade[d] = (byDecade[d] || 0) + 1; }
       if (rec.have == null && rec.want == null) unknownCounts++;
+      if (rec.have != null) countMax.have = Math.max(countMax.have, rec.have);
+      if (rec.want != null) countMax.want = Math.max(countMax.want, rec.want);
     });
     for (var k in counts) {
       // Shown the way most of the page writes it, capitals first: clone.nl's
@@ -1314,19 +1732,23 @@ html.dgf-wait .dgf::before {
       '" placeholder="any" aria-label="' + label + '">';
   }
 
+  var RANGE_NAMES = { bpm: 'BPM', have: 'haves', want: 'wants' };
+
   function rangeInputs(key, unit, step) {
     function box(which, ph) {
       return '<label>' + (unit ? '<span>' + unit + '</span>' : '') +
         '<input type="number" inputmode="' + (key === 'price' ? 'decimal' : 'numeric') +
         '" min="0" step="' + step + '" data-f="' +
         key + '.' + which + '" placeholder="' + ph + '" aria-label="' +
-        (which === 'min' ? 'Lowest ' : 'Highest ') + (key === 'bpm' ? 'BPM' : key) + '"></label>';
+        (which === 'min' ? 'Lowest ' : 'Highest ') + (RANGE_NAMES[key] || key) + '"></label>';
     }
     // The page's own lowest and highest, as a hint of what is there (the
     // tempo's come in with bpm/<day>.json, see bpmLoaded).
-    var lo = key === 'price' ? (priceRange ? priceRange.lo : '') : key === 'bpm' ? '' :
-      (decades.length ? decades[decades.length - 1].d : '');
-    var hi = key === 'price' ? (priceRange ? priceRange.hi : '') : key === 'bpm' ? '' : thisYear;
+    var lo, hi;
+    if (key === 'price') { lo = priceRange ? priceRange.lo : ''; hi = priceRange ? priceRange.hi : ''; }
+    else if (key === 'year') { lo = decades.length ? decades[decades.length - 1].d : ''; hi = thisYear; }
+    else if (key === 'have' || key === 'want') { lo = 0; hi = countMax[key] || ''; }
+    else { lo = ''; hi = ''; }
     return '<div class="dgf-range">' + box('min', lo) + '<span>to</span>' +
       box('max', hi) + '</div>';
   }
@@ -1366,6 +1788,19 @@ html.dgf-wait .dgf::before {
           '<label class="dgf-check" data-unknown="gem"><input type="checkbox" data-f="gem.unknown">' +
           '<span>Also records without Discogs counts</span><span class="c"></span></label>' +
           '<p class="dgf-hint dgf-gemnote"></p>' +
+        '</section>' +
+        '<section class="dgf-sec"><h3>Haves &amp; wants</h3>' +
+          '<div class="dgf-countrow"><span class="dgf-countname">Haves</span>' +
+            rangeInputs('have', '', '1') + '</div>' +
+          '<div class="dgf-chips" data-chips="have"></div>' +
+          '<div class="dgf-countrow"><span class="dgf-countname">Wants</span>' +
+            rangeInputs('want', '', '1') + '</div>' +
+          '<div class="dgf-chips" data-chips="want"></div>' +
+          '<label class="dgf-check" data-unknown="have"><input type="checkbox" data-f="have.unknown">' +
+          '<span>Also records without Discogs counts</span><span class="c"></span></label>' +
+          '<p class="dgf-hint dgf-countnote">Only Discogs listings have these: haves are the people ' +
+            'who own the record, wants the people looking for it. More wants than haves usually ' +
+            'means it is sought after and hard to find.</p>' +
         '</section>' +
         '<section class="dgf-sec"><h3>Price</h3>' + rangeInputs('price', '€', 'any') +
           '<div class="dgf-chips" data-chips="price"></div>' +
@@ -1448,6 +1883,8 @@ html.dgf-wait .dgf::before {
     if (parts[0] === 'gem') { group.on = true; state.on = true; }
     if (parts[1] === 'unknown') {
       group.unknown = t.checked;
+      // Haves and wants share the one box: a record has both counts or neither.
+      if (parts[0] === 'have') state.want.unknown = t.checked;
       apply();
       return;
     }
@@ -1469,6 +1906,7 @@ html.dgf-wait .dgf::before {
     var act = btn.getAttribute('data-act');
     if (btn === els.toggle) { openPanel(els.panel.hidden); return; }
     if (act === 'more') { showAll = !showAll; renderPalette(); return; }
+    if (act === 'trash') { showTrash = !showTrash; apply(); return; }
     if (act === 'undo') {
       if (undoState) state = undoState;
       undoState = null;
@@ -1560,6 +1998,19 @@ html.dgf-wait .dgf::before {
       state.bpm.min = band ? null : bl; state.bpm.max = band ? null : bh;
       syncInputs(true); apply(); return;
     }
+    if (btn.hasAttribute('data-hmax')) {
+      var hm = parseInt(btn.getAttribute('data-hmax'), 10);
+      var few = state.have.max === hm && state.have.min == null;
+      state.have.min = null; state.have.max = few ? null : hm;
+      syncInputs(true); apply(); return;
+    }
+    if (btn.hasAttribute('data-wmin')) {
+      var wm = parseInt(btn.getAttribute('data-wmin'), 10);
+      var many = state.want.min === wm && state.want.max == null;
+      state.want.max = null; state.want.min = many ? null : wm;
+      syncInputs(true); apply(); return;
+    }
+    if (btn.hasAttribute('data-wmore')) { state.want.more = !state.want.more; apply(); return; }
   }
 
   function toggleTag(k) {
@@ -1587,12 +2038,20 @@ html.dgf-wait .dgf::before {
   function apply() {
     clearTimeout(typing);
     tipHide();
-    var live = isLive(), rules = liveRules(), shown = 0;
+    var live = isLive(), rules = liveRules(), shown = 0, kept = 0;
+    // Nothing left to show again: the next record thrown out simply goes.
+    if (showTrash && !trashedCount()) showTrash = false;
     for (var i = 0; i < recs.length; i++) {
-      recs[i].ok = !live || matches(recs[i], rules);
+      // Thrown out is out, filter or no filter; shown again only to restore it.
+      recs[i].ok = !recs[i].trashed && (!live || matches(recs[i], rules));
       if (recs[i].ok) shown++;
+      if (!recs[i].trashed) kept++;
     }
-    for (var j = 0; j < recs.length; j++) recs[j].el.classList.toggle('dg-out', !recs[j].ok);
+    for (var j = 0; j < recs.length; j++) {
+      var bin = !!recs[j].trashed;
+      recs[j].el.classList.toggle('dg-out', !(recs[j].ok || (showTrash && bin)));
+      recs[j].el.classList.toggle('dg-trashed', bin);
+    }
     // The reason tags show while Personal is filtering, on what it let through.
     var why = live && !!state.mine && !!LAB;
     // With a BPM range set, the tracks in it light up: which one on the record matched.
@@ -1606,19 +2065,25 @@ html.dgf-wait .dgf::before {
       }
     }
     sections.forEach(function (s) {
-      var n = 0;
-      for (var k = 0; k < s.recs.length; k++) if (s.recs[k].ok) n++;
-      s.h2.classList.toggle('dg-out', live && s.recs.length > 0 && n === 0);
+      // n: what the filter lets through; all: what is not thrown out.
+      var n = 0, all = 0, seen = 0;
+      for (var k = 0; k < s.recs.length; k++) {
+        if (s.recs[k].ok) n++;
+        if (!s.recs[k].trashed) all++;
+        if (!s.recs[k].el.classList.contains('dg-out')) seen++;
+      }
+      s.h2.classList.toggle('dg-out', s.recs.length > 0 && seen === 0);
       if (s.text) {
-        s.text.nodeValue = live && n !== s.recs.length
-          ? s.base.replace(/(\d+)(\s*)$/, n + '/$1$2') : s.base;
+        var count = live && n !== all ? n + '/' + all : String(all);
+        s.text.nodeValue = count === String(s.recs.length) ? s.base
+          : s.base.replace(/(\d+)(\s*)$/, count + '$2');
       }
     });
     save();
     render(shown);
     try {
       document.dispatchEvent(new CustomEvent('digest:filter',
-        { detail: { shown: shown, total: recs.length } }));
+        { detail: { shown: shown, total: kept } }));
     } catch (err) {}
   }
 
@@ -1634,15 +2099,20 @@ html.dgf-wait .dgf::before {
     els.summary.textContent = parts.length ? parts.join(' · ') : 'price, year, BPM, genres';
     els.summary.classList.toggle('off', set && !state.on);
     els.summary.title = els.summary.textContent;
-    var waiting = mineWaiting() || bpmWaiting();
-    els.count.innerHTML = waiting ? (mineWaiting() ? 'loading your labels…' : 'loading the BPM…') : live
-      ? '<b>' + shown + '</b> of ' + recs.length
-      : recs.length + ' record' + (recs.length === 1 ? '' : 's');
+    var busy = mineWaiting() || bpmWaiting();
+    var gone = trashedCount(), kept = recs.length - gone;
+    els.count.innerHTML = busy ? (mineWaiting() ? 'loading your labels…' : 'loading the BPM…') :
+      (live ? '<b>' + shown + '</b> of ' + kept : kept + ' record' + (kept === 1 ? '' : 's')) +
+      (gone ? ' · <button type="button" class="dgf-link dgf-trashlink" data-act="trash" ' +
+        'aria-pressed="' + (showTrash ? 'true' : 'false') + '" title="' + (showTrash
+          ? 'Hide the records you threw out again'
+          : 'Show the records you threw out, to restore one') + '">' +
+        (showTrash ? 'hide the ' + gone + ' thrown out' : gone + ' thrown out') + '</button>' : '');
     els.onoff.hidden = !set;
     els.onoff.textContent = state.on ? 'On' : 'Off';
     els.onoff.setAttribute('aria-pressed', state.on ? 'true' : 'false');
     els.onoff.title = state.on ? 'Turn the filter off (keeps what is set)' : 'Turn the filter back on';
-    els.empty.hidden = waiting || !(live && shown === 0);
+    els.empty.hidden = busy || !(live && shown === 0);
     els.undo.hidden = !undoState;
     renderMine();
     renderGem();
@@ -1739,9 +2209,26 @@ html.dgf-wait .dgf::before {
     if (y) out.push(y);
     var b = bpmText();
     if (b) out.push(b);
+    var c = countsText();
+    if (c) out.push(c);
     var rules = liveRules();
     if (rules.length) out.push(formula(rules, false));
     return out;
+  }
+
+  // "≤ 50 haves, wants > haves": one part for both counts, as they share the box.
+  function countsText() {
+    var out = [];
+    [['have', 'haves'], ['want', 'wants']].forEach(function (k) {
+      var r = state[k[0]], lo = r.min, hi = r.max;
+      if (lo != null && hi != null) out.push(Math.min(lo, hi) + '–' + Math.max(lo, hi) + ' ' + k[1]);
+      else if (lo != null) out.push('≥ ' + lo + ' ' + k[1]);
+      else if (hi != null) out.push('≤ ' + hi + ' ' + k[1]);
+    });
+    if (state.want.more) out.push('wants > haves');
+    var t = out.join(', ');
+    if (!state.have.unknown) t = t ? t + ' (Discogs)' : 'Discogs counts only';
+    return t;
   }
 
   function rangeText(r, fmt, knownOnly) {
@@ -1797,8 +2284,31 @@ html.dgf-wait .dgf::before {
       return chip('data-bmin="' + d.d + '" data-bmax="' + (d.d + 4) + '"', d.d + '–' + (d.d + 4),
         state.bpm.min === d.d && state.bpm.max === d.d + 4, d.n);
     }).join('');
+    // Haves: few of them; wants: many, as far as this page goes. Plus the
+    // records more people want than have.
+    var haveBox = mount.querySelector('[data-chips="have"]');
+    var wantBox = mount.querySelector('[data-chips="want"]');
+    var counted = recs.length - unknownCounts;
+    haveBox.innerHTML = counted ? [10, 25, 50, 100, 250].filter(function (v) {
+      return v < countMax.have || v === 10;
+    }).map(function (v) {
+      var n = 0;
+      for (var i = 0; i < recs.length; i++) if (recs[i].have != null && recs[i].have <= v) n++;
+      return chip('data-hmax="' + v + '"', '≤ ' + v, state.have.min == null && state.have.max === v, n);
+    }).join('') : '';
+    var more = 0;
+    for (var m = 0; m < recs.length; m++) {
+      if (recs[m].have != null && recs[m].want != null && recs[m].want > recs[m].have) more++;
+    }
+    wantBox.innerHTML = counted ? [50, 100, 250, 500, 1000].filter(function (v) {
+      return v <= countMax.want || v === 50;
+    }).map(function (v) {
+      var n = 0;
+      for (var i = 0; i < recs.length; i++) if (recs[i].want != null && recs[i].want >= v) n++;
+      return chip('data-wmin="' + v + '"', '≥ ' + v, state.want.max == null && state.want.min === v, n);
+    }).concat([chip('data-wmore="1"', 'More wants than haves', state.want.more, more)]).join('') : '';
     [['price', unknownPrice], ['year', unknownYear], ['gem', unknownCounts],
-     ['bpm', BPM ? unknownBpm : 0]].forEach(function (u) {
+     ['have', unknownCounts], ['bpm', BPM ? unknownBpm : 0]].forEach(function (u) {
       var box = mount.querySelector('[data-unknown="' + u[0] + '"]');
       // Without any of them on the page there is nothing to include or not.
       box.hidden = !u[1] && state[u[0]].unknown;
@@ -1873,7 +2383,7 @@ html.dgf-wait .dgf::before {
   } catch (err) {
     if (window.console) console.error('[digest] filter:', err);
   }
-  if (!started || !state || !(mineWaiting() || bpmWaiting())) root.classList.remove('dgf-wait');
+  if (!started || !state || !waiting()) root.classList.remove('dgf-wait');
 })();
 </script><script>
 (function () {
