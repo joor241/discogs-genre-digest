@@ -6931,5 +6931,51 @@
       "via": "mail",
       "date": "2026-12-09"
     }
+  },
+  "https://www.discogs.com/sell/item/4624485569": {
+    "description": "Piliavin & Zimbardo - Voodoo Juice (12\", Promo)",
+    "price": "9.90 EUR",
+    "url": "https://www.discogs.com/sell/item/4624485569",
+    "store": "Killa Cutz",
+    "thumb": "https://i.discogs.com/xpckyLW2Ug7cEYGUj7Ij6qizfxLKuKoMjS8OqMq1iNE/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTg0MjEz/NTAtMTY4MzE0MjA1/Ny0yODE0LmpwZWc.jpeg",
+    "formats": [
+      "Vinyl"
+    ],
+    "videos": [
+      {
+        "title": "Voodoo Juice",
+        "yt": "WW_wNrUiNVM",
+        "src": null,
+        "dur": 457
+      },
+      {
+        "title": "Voodoo Tool",
+        "yt": "ZoJ8dRqz_Zg",
+        "src": null,
+        "dur": 575
+      }
+    ],
+    "tracklist": [
+      {
+        "pos": "A",
+        "artist": "",
+        "title": "Voodoo Juice",
+        "dur": ""
+      },
+      {
+        "pos": "B",
+        "artist": "",
+        "title": "Voodoo Tool",
+        "dur": ""
+      }
+    ],
+    "have": 36,
+    "want": 35,
+    "release_id": 8421350,
+    "liked_at": "2026-12-20T15:19:19.484Z",
+    "source": {
+      "via": "mail",
+      "date": "2026-12-17"
+    }
   }
 }
