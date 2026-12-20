@@ -6,6 +6,11 @@
 # a blanket *.html would also swallow the published pages under docs/.
 /digest.html
 
+# Label database: your own playlists, likes and caches stay on your pc
+# (this repo is public). Only the summary docs/labels.json is published.
+/labeldb/data/
+/labeldb/spotify-playlists.txt
+
 # Python
 __pycache__/
 *.py[cod]

@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://www.youtube-nocookie.com">
+<link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://s.ytimg.com">
 <link rel="preconnect" href="https://i.ytimg.com">
 <script src="https://www.youtube.com/iframe_api" async></script>
@@ -346,6 +347,26 @@ html.dgf-wait .dgf::before {
 .dgf-note { color: #5f5f68; font-size: 12px; }
 .dgf-empty { color: #9a9aa2; margin: 14px 0 0; }
 .dgf-empty[hidden] { display: none; }
+/* "My labels": the one-tap switch in the bar, and per record the reason it
+   is in (where you have the label from, or how it is related to yours). */
+.dgf-mine {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: transparent; color: #b4b4bb; font-size: 13px;
+  border: 1px solid #26262b; border-radius: 6px; padding: 6px 10px;
+}
+.dgf-mine:hover { color: #e8e8ea; border-color: #3a3a44; }
+.dgf-mine[aria-pressed="true"] { background: #15261b; color: #bfe8c9; border-color: #2f6a43; }
+.dgf-mine[hidden] { display: none; }
+.dgf-mynote { margin-top: 9px; }
+.dg-why { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 7px; }
+.dg-why[hidden] { display: none; }
+.dg-why span {
+  font-size: 11.5px; line-height: 1.35; border-radius: 10px; padding: 2px 8px;
+  background: #15261b; color: #bfe8c9;
+}
+.dg-why .lb { background: transparent; color: #8a8a92; padding: 2px 2px 2px 0; }
+.dg-why .r { background: #1b2a40; color: #cfe2ff; }
+.dg-why .f { background: #261d38; color: #d9c8ff; }
 @media (max-width: 520px) {
   .dgf-summary { font-size: 12px; }
   .dgf-panel { padding: 12px 11px; }
@@ -485,6 +506,148 @@ html.dgf-wait .dgf::before {
 
   function money(v) { return '€' + (v % 1 ? v.toFixed(2) : String(v)); }
 
+  // ---- my labels ----
+  //
+  // labels.json (built on the owner's pc by labeldb/, see labeldb/README.md)
+  // lists the labels from their Spotify house playlists, SoundCloud likes and
+  // hearts here ("c"), their parent labels and sublabels ("f") and labels that
+  // share artists with them on Discogs ("r"). Names are matched on a key that
+  // labeldb.common.label_key computes the same way: no accents, punctuation,
+  // Discogs "(2)", or trailing "Records"/"Music". Keep the two in step.
+  var GENERIC = { records: 1, record: 1, recordings: 1, recording: 1, rec: 1, recs: 1,
+                  music: 1, musique: 1, label: 1, ltd: 1, limited: 1, inc: 1, llc: 1,
+                  bv: 1, gmbh: 1, uk: 1, us: 1, digital: 1, vinyl: 1 };
+  var DISAMBIG = /\s*\(\d+\)\s*$/;
+
+  function nameKey(s) {
+    s = String(s || '').replace(DISAMBIG, '').trim();
+    if (s.normalize) {
+      s = s.normalize('NFKD').replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g, '');
+    }
+    s = s.toLowerCase().replace(/&/g, ' and ').replace(/['\u2019]/g, '');
+    var w = s.replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+    while (w.length > 1 && GENERIC[w[w.length - 1]]) w.pop();
+    if (w.length > 1 && w[0] === 'the') w.shift();
+    return w.join(' ');
+  }
+
+  // null: still loading; false: not available; otherwise the parsed file.
+  var LAB = null;
+  var PRIO = { c: 0, f: 1, r: 2 };
+
+  function labelsUrls() {
+    var own = /\/archive\//.test(location.pathname) ? '../labels.json' : 'labels.json';
+    var likes = document.querySelector('.topnav a[href*="likes.html"]');
+    var site = likes && likes.href ? likes.href.replace(/likes\.html.*$/, 'labels.json') : '';
+    return site && site !== new URL(own, location.href).href ? [own, site] : [own];
+  }
+
+  function loadLabels(done) {
+    var urls = labelsUrls();
+    (function next(i) {
+      if (i >= urls.length || !window.fetch) { done(false); return; }
+      fetch(urls[i], { cache: 'no-cache' }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (data) {
+        if (data && data.keys && data.labels) done(data); else next(i + 1);
+      }).catch(function () { next(i + 1); });
+    })(0);
+  }
+
+  // The record's label as the page wrote it: data-label on pages since this
+  // existed, else the first part of the fine print ("Label - catno - year"),
+  // unless that is all there is and it looks like a catalogue number (a shop
+  // that gives no label). Yoyaku lists several labels with commas; the whole
+  // line is tried too, for a label with a comma in its name.
+  function readLabels(el) {
+    var raw = el.getAttribute('data-label');
+    if (raw == null) {
+      var fp = el.querySelector('.fineprint');
+      var first = fp && fp.firstChild;
+      if (!first || first.nodeType !== 3) return [];
+      var parts = first.nodeValue.replace(/[\s·]+$/, '').split(' - ');
+      raw = parts[0].trim();
+      if (parts.length === 1 && /\d/.test(raw) && !/\s/.test(raw)) return [];
+    }
+    raw = raw.trim();
+    if (!raw) return [];
+    var out = [raw];
+    raw.split(/,\s+/).forEach(function (s) {
+      s = s.trim();
+      if (s && out.indexOf(s) === -1) out.push(s);
+    });
+    return out;
+  }
+
+  // The best entry for a record: own labels before family before related. A
+  // Discogs name with "(2)" only matches that very label, not a namesake.
+  // An entry's exact Discogs name is its "d", or its "n" when that is the
+  // same; "x" marks one known by name only, which any namesake matches.
+  function findMine(names) {
+    var best = null;
+    for (var i = 0; i < names.length; i++) {
+      var idx = LAB.keys[nameKey(names[i])];
+      if (idx == null) continue;
+      var entry = LAB.labels[idx];
+      if (!entry) continue;
+      var exact = entry.x ? null : entry.d || entry.n;
+      if (exact && DISAMBIG.test(names[i]) && exact !== names[i]) continue;
+      if (!best || PRIO[entry.t] < PRIO[best.entry.t]) best = { entry: entry, name: names[i] };
+    }
+    return best;
+  }
+
+  // One row of small tags: the label, then where it comes from. Hovering a
+  // tag says the same in words.
+  function whyHtml(m) {
+    var e = m.entry;
+    function tag(cls, text, title) {
+      return '<span' + (cls ? ' class="' + cls + '"' : '') + ' title="' + esc(title) + '">' +
+        esc(text) + '</span>';
+    }
+    function n(v, one, many) { return v + ' ' + (v === 1 ? one : many); }
+    var out = tag('lb', e.n, e.y && e.y[0]
+      ? 'In your collection since ' + e.y[0] + (e.y[1] && e.y[1] !== e.y[0] ? ', last added ' + e.y[1] : '')
+      : 'Label');
+    if (e.t === 'c') {
+      if (e.sp) out += tag('', 'Spotify ' + e.sp, n(e.sp, 'track', 'tracks') + ' in your Spotify house playlists');
+      if (e.sc) out += tag('', 'SoundCloud ' + e.sc, n(e.sc, 'like', 'likes') + ' on SoundCloud');
+      if (e.h) out += tag('', '♥ ' + e.h, n(e.h, 'record', 'records') + ' you hearted here');
+    } else if (e.t === 'f') {
+      out += tag('f', (e.rel === 'sub' ? 'Sublabel of ' : 'Parent of ') + e.of,
+        'Discogs lists it as ' + (e.rel === 'sub' ? 'a sublabel of ' : 'the parent label of ') +
+        e.of + ', one of your labels');
+    } else {
+      out += tag('r', n(e.a, 'artist', 'artists') + ' shared with ' + e.via,
+        n(e.a, 'artist has', 'artists have') + ' released on both this label and ' + e.via +
+        ' (Discogs)' + (e.s > e.a ? '; ' + e.s + ' shared with your labels in all' : ''));
+    }
+    return out;
+  }
+
+  function mineAllowed(rec) {
+    return !!rec.mine && (state.mine === 'related' || rec.mine.entry.t === 'c');
+  }
+
+  function labelsLoaded(data) {
+    LAB = data || false;
+    if (LAB) {
+      recs.forEach(function (rec) {
+        rec.mine = rec.labels.length ? findMine(rec.labels) : null;
+        if (!rec.mine) return;
+        var why = document.createElement('div');
+        why.className = 'dg-why';
+        why.hidden = true;
+        why.innerHTML = whyHtml(rec.mine);
+        var body = rec.el.querySelector('.body') || rec.el;
+        body.insertBefore(why, body.firstChild);
+        rec.why = why;
+      });
+    }
+    apply();
+    root.classList.remove('dgf-wait');
+  }
+
   // ---- reading the page ----
 
   // Rough, and only so that a seller pricing in another currency still
@@ -550,7 +713,8 @@ html.dgf-wait .dgf::before {
         continue;
       }
       if (!el.classList.contains('rec')) continue;
-      var rec = { el: el, price: readPrice(el), year: readYear(el), tags: {}, ok: true };
+      var rec = { el: el, price: readPrice(el), year: readYear(el), tags: {}, ok: true,
+                  labels: readLabels(el), mine: null, why: null };
       var names = readTags(el);
       for (var i = 0; i < names.length; i++) rec.tags[norm(names[i])] = names[i];
       recs.push(rec);
@@ -563,8 +727,11 @@ html.dgf-wait .dgf::before {
 
   var MODES = [['any', 'any of'], ['all', 'all of'], ['none', 'none of']];
 
+  // mine: '' (off), 'mine' (only labels you collect) or 'related' (those,
+  // their parent labels and sublabels, and labels sharing their artists).
+  // mineLast is what the Personal button turns back on.
   function blank() {
-    return { v: 1, on: true,
+    return { v: 1, on: true, mine: '', mineLast: 'related',
              price: { min: null, max: null, unknown: true },
              year: { min: null, max: null, unknown: true },
              genre: { join: 'and', rules: [] } };
@@ -580,6 +747,8 @@ html.dgf-wait .dgf::before {
     try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (err) {}
     if (!raw || typeof raw !== 'object') return s;
     s.on = raw.on !== false;
+    s.mine = raw.mine === 'mine' || raw.mine === 'related' ? raw.mine : '';
+    s.mineLast = raw.mineLast === 'mine' ? 'mine' : 'related';
     ['price', 'year'].forEach(function (k) {
       var r = raw[k] || {};
       s[k] = { min: num(r.min), max: num(r.max), unknown: r.unknown !== false };
@@ -604,7 +773,9 @@ html.dgf-wait .dgf::before {
 
   function rangeSet(r) { return r.min != null || r.max != null || !r.unknown; }
   function liveRules() { return state.genre.rules.filter(function (r) { return r.tags.length; }); }
-  function hasCriteria() { return rangeSet(state.price) || rangeSet(state.year) || liveRules().length > 0; }
+  function hasCriteria() {
+    return !!state.mine || rangeSet(state.price) || rangeSet(state.year) || liveRules().length > 0;
+  }
   function isLive() { return state.on && hasCriteria(); }
 
   function save() {
@@ -638,7 +809,18 @@ html.dgf-wait .dgf::before {
     return !any;
   }
 
+  // While labels.json is on its way nothing passes Personal (the page waits,
+  // and the player preloads nothing it would hide a moment later); without
+  // the file Personal cannot judge anything, so it lets everything through.
+  function mineOk(rec) {
+    if (!state.mine || LAB === false) return true;
+    return LAB !== null && mineAllowed(rec);
+  }
+
+  function mineWaiting() { return isLive() && !!state.mine && LAB === null; }
+
   function matches(rec, rules) {
+    if (!mineOk(rec)) return false;
     if (rangeSet(state.price) && !inRange(state.price, rec.price)) return false;
     if (rangeSet(state.year) && !inRange(state.year, rec.year)) return false;
     return genreOk(rec, rules);
@@ -670,6 +852,7 @@ html.dgf-wait .dgf::before {
     active = Math.max(0, state.genre.rules.length - 1);
     build();
     apply();
+    loadLabels(labelsLoaded);
   }
 
   function summarisePage() {
@@ -708,6 +891,8 @@ html.dgf-wait .dgf::before {
     'focusable="false"><path fill="currentColor" d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>';
   var ICON_CHEV = '<svg class="dgf-chev" viewBox="0 0 24 24" width="12" height="12" ' +
     'aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 9l5 6 5-6z"/></svg>';
+  var ICON_SPARK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" ' +
+    'focusable="false"><path fill="currentColor" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg>';
 
   function rangeInputs(key, unit, step) {
     function box(which, ph) {
@@ -730,11 +915,20 @@ html.dgf-wait .dgf::before {
         '<button type="button" class="dgf-toggle" aria-expanded="false" aria-controls="dgf-panel">' +
           ICON_FILTER + '<span>Filter</span><span class="dgf-n" hidden></span>' + ICON_CHEV +
         '</button>' +
+        '<button type="button" class="dgf-mine" aria-pressed="false" ' +
+          'title="Only records on your labels, with the reason on each">' +
+          ICON_SPARK + '<span>Personal</span></button>' +
         '<span class="dgf-summary"></span>' +
         '<span class="dgf-count" aria-live="polite"></span>' +
         '<button type="button" class="dgf-onoff" hidden></button>' +
       '</div>' +
       '<div class="dgf-panel" id="dgf-panel" hidden>' +
+        '<section class="dgf-sec"><h3>Personal</h3>' +
+          '<span class="dgf-seg" data-seg="mine"><button type="button" data-v="">Off</button>' +
+          '<button type="button" data-v="mine">My labels</button>' +
+          '<button type="button" data-v="related">+ related</button></span>' +
+          '<p class="dgf-hint dgf-mynote"></p>' +
+        '</section>' +
         '<section class="dgf-sec"><h3>Price</h3>' + rangeInputs('price', '€', 'any') +
           '<div class="dgf-chips" data-chips="price"></div>' +
           '<label class="dgf-check" data-unknown="price"><input type="checkbox" data-f="price.unknown">' +
@@ -774,7 +968,9 @@ html.dgf-wait .dgf::before {
       rules: mount.querySelector('.dgf-rules'), join: mount.querySelector('.dgf-join'),
       formula: mount.querySelector('.dgf-formula'), find: mount.querySelector('.dgf-find'),
       palette: mount.querySelector('.dgf-palette'), more: mount.querySelector('.dgf-more'),
-      empty: mount.querySelector('.dgf-empty'), undo: mount.querySelector('[data-act="undo"]')
+      empty: mount.querySelector('.dgf-empty'), undo: mount.querySelector('[data-act="undo"]'),
+      mine: mount.querySelector('.dgf-mine'), mineSeg: mount.querySelector('[data-seg="mine"]'),
+      mynote: mount.querySelector('.dgf-mynote')
     };
     mount.addEventListener('click', onClick);
     mount.addEventListener('input', onInput);
@@ -841,6 +1037,12 @@ html.dgf-wait .dgf::before {
     if (act === 'reset') { apply(); return; }
     if (btn === els.onoff) { state.on = !state.on; apply(); return; }
     if (act === 'off') { state.on = false; apply(); return; }
+    if (btn === els.mine) {
+      if (state.mine && state.on) state.mine = '';
+      else { state.mine = state.mineLast; state.on = true; }
+      apply();
+      return;
+    }
     if (act === 'add') {
       var rules = state.genre.rules;
       if (!rules.length || rules[rules.length - 1].tags.length) rules.push({ mode: 'any', tags: [] });
@@ -850,6 +1052,12 @@ html.dgf-wait .dgf::before {
     }
     var seg = btn.parentNode && btn.parentNode.getAttribute('data-seg');
     if (seg === 'join') { state.genre.join = btn.getAttribute('data-v'); apply(); return; }
+    if (seg === 'mine') {
+      state.mine = btn.getAttribute('data-v');
+      if (state.mine) { state.mineLast = state.mine; state.on = true; }
+      apply();
+      return;
+    }
     if (seg === 'mode' && ri !== -1) {
       state.genre.rules[ri].mode = btn.getAttribute('data-v');
       active = ri;
@@ -917,6 +1125,11 @@ html.dgf-wait .dgf::before {
       if (recs[i].ok) shown++;
     }
     for (var j = 0; j < recs.length; j++) recs[j].el.classList.toggle('dg-out', !recs[j].ok);
+    // The reason tags show while Personal is filtering, on what it let through.
+    var why = live && !!state.mine && !!LAB;
+    for (var w = 0; w < recs.length; w++) {
+      if (recs[w].why) recs[w].why.hidden = !(why && recs[w].ok && mineAllowed(recs[w]));
+    }
     sections.forEach(function (s) {
       var n = 0;
       for (var k = 0; k < s.recs.length; k++) if (s.recs[k].ok) n++;
@@ -946,23 +1159,55 @@ html.dgf-wait .dgf::before {
     els.summary.textContent = parts.length ? parts.join(' · ') : 'price, year, genres';
     els.summary.classList.toggle('off', set && !state.on);
     els.summary.title = els.summary.textContent;
-    els.count.innerHTML = live
+    var waiting = mineWaiting();
+    els.count.innerHTML = waiting ? 'loading your labels…' : live
       ? '<b>' + shown + '</b> of ' + recs.length
       : recs.length + ' record' + (recs.length === 1 ? '' : 's');
     els.onoff.hidden = !set;
     els.onoff.textContent = state.on ? 'On' : 'Off';
     els.onoff.setAttribute('aria-pressed', state.on ? 'true' : 'false');
     els.onoff.title = state.on ? 'Turn the filter off (keeps what is set)' : 'Turn the filter back on';
-    els.empty.hidden = !(live && shown === 0);
+    els.empty.hidden = waiting || !(live && shown === 0);
     els.undo.hidden = !undoState;
+    renderMine();
     renderChips();
     renderRules();
     renderPalette();
     syncInputs(false);
   }
 
+  function renderMine() {
+    // Without labels.json on the site there is nothing to be personal with.
+    els.mine.hidden = LAB === false && !state.mine;
+    els.mine.setAttribute('aria-pressed', state.mine && state.on ? 'true' : 'false');
+    var segs = els.mineSeg.querySelectorAll('button');
+    for (var s = 0; s < segs.length; s++) {
+      segs[s].setAttribute('aria-pressed', segs[s].getAttribute('data-v') === state.mine ? 'true' : 'false');
+    }
+    if (LAB === null) { els.mynote.textContent = 'Loading your labels…'; return; }
+    if (LAB === false) {
+      els.mynote.textContent = 'No label list on this site yet: it is made on your pc ' +
+        '(labeldb, see its README) and published as labels.json.';
+      return;
+    }
+    var own = 0, rel = 0;
+    for (var i = 0; i < recs.length; i++) {
+      if (!recs[i].mine) continue;
+      if (recs[i].mine.entry.t === 'c') own++; else rel++;
+    }
+    var c = LAB.count || {}, f = LAB.from || {};
+    els.mynote.innerHTML =
+      'On this page: <b>' + own + '</b> on your labels, <b>' + rel + '</b> on related ones. ' +
+      'Your labels (' + (c.collection || 0) + ') come from ' + (f.spotify_playlists || 0) +
+      ' Spotify house playlists, ' + (f.soundcloud_likes || 0) + ' SoundCloud likes and your ♥ here; ' +
+      'related (' + ((c.family || 0) + (c.related || 0)) + ') are their parent labels and sublabels, ' +
+      'and labels that share artists with them on Discogs.' +
+      (LAB.built ? ' Updated ' + esc(LAB.built) + '.' : '');
+  }
+
   function summaryParts() {
     var out = [];
+    if (state.mine) out.push(state.mine === 'related' ? 'my labels + related' : 'my labels');
     var p = rangeText(state.price, money, 'priced');
     if (p) out.push(p);
     var y = rangeText(state.year, String, 'year known');
@@ -1085,13 +1330,17 @@ html.dgf-wait .dgf::before {
   }
 
   // Last, once every var above has its value. Whatever happens in here,
-  // the records come back into view.
+  // the records come back into view -- unless Personal is waiting for
+  // labels.json, in which case labelsLoaded() does that (and the timeout in
+  // FILTER_EARLY_JS, should the file never answer).
+  var started = false;
   try {
     if (wrap) start();
+    started = true;
   } catch (err) {
     if (window.console) console.error('[digest] filter:', err);
   }
-  root.classList.remove('dgf-wait');
+  if (!started || !state || !mineWaiting()) root.classList.remove('dgf-wait');
 })();
 </script><script>
 (function () {

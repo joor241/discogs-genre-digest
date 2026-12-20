@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://www.youtube-nocookie.com">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://s.ytimg.com">
 <link rel="preconnect" href="https://i.ytimg.com">
@@ -221,12 +222,172 @@ footer a { color: #6ea8ff; }
   button.ppbtn { width: 32px; height: 32px; }
   .bar { height: 32px; }
 }
-</style></head><body>
+</style><style>
+html.dgf-wait .wrap > .rec, html.dgf-wait .wrap > h2 { display: none; }
+html.dgf-wait .dgf::before {
+  content: "Applying your filter\2026"; color: #6f6f78; font-size: 13px;
+}
+.wrap > .dg-out { display: none !important; }
+/* min-height keeps the records from jumping down when the bar fills in. */
+.dgf { margin: -14px 0 22px; min-height: 33px; font-size: 13px; }
+.dgf button { font-family: inherit; }
+.dgf-bar { display: flex; align-items: center; gap: 8px; }
+.dgf-toggle {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: transparent; color: #b4b4bb; font-size: 13px;
+  border: 1px solid #26262b; border-radius: 6px; padding: 6px 10px 6px 11px;
+}
+.dgf-toggle:hover, .dgf-toggle[aria-expanded="true"] { color: #e8e8ea; border-color: #3a3a44; }
+.dgf-toggle[aria-expanded="true"] { background: #16161a; }
+.dgf-toggle svg { display: block; }
+.dgf-toggle .dgf-chev { transition: transform .15s; }
+.dgf-toggle[aria-expanded="true"] .dgf-chev { transform: rotate(180deg); }
+.dgf-n {
+  background: #6ea8ff; color: #0e0e10; border-radius: 9px; padding: 0 6px;
+  font-size: 11px; font-weight: 700; line-height: 17px;
+}
+.dgf-n[hidden] { display: none; }
+.dgf-summary {
+  flex: 1 1 0; min-width: 0; color: #8a8a92;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dgf-summary.off { text-decoration: line-through; color: #5f5f68; }
+.dgf-count { flex: none; color: #8a8a92; font-variant-numeric: tabular-nums; }
+.dgf-count b { color: #e8e8ea; }
+.dgf-onoff {
+  flex: none; cursor: pointer; font-size: 12px; font-weight: 600;
+  border-radius: 12px; padding: 3px 10px; border: 1px solid #2f4f7a;
+  background: #1b2a40; color: #cfe2ff;
+}
+.dgf-onoff[aria-pressed="false"] { background: transparent; border-color: #3a3a44; color: #8a8a92; }
+.dgf-onoff[hidden] { display: none; }
+.dgf-panel {
+  margin-top: 10px; padding: 14px; border: 1px solid #26262b;
+  border-radius: 8px; background: #121215;
+}
+.dgf-panel[hidden] { display: none; }
+.dgf-sec + .dgf-sec { margin-top: 16px; padding-top: 14px; border-top: 1px solid #1c1c21; }
+.dgf-sec h3 {
+  margin: 0 0 9px; font-size: 12px; font-weight: 600; color: #8a8a92;
+  text-transform: uppercase; letter-spacing: .08em;
+}
+.dgf-range { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: #8a8a92; }
+.dgf-range label { display: inline-flex; align-items: center; gap: 5px; }
+/* 16px: anything smaller makes iOS zoom the page in on focus. */
+.dgf input[type="number"], .dgf input[type="search"] {
+  background: #0e0e10; color: #e8e8ea; border: 1px solid #2c2c33; border-radius: 6px;
+  padding: 5px 8px; font-family: inherit; font-size: 16px; width: 88px;
+}
+.dgf input[type="search"] { width: 100%; max-width: 320px; margin-top: 12px; }
+.dgf input:focus { outline: none; border-color: #6ea8ff; }
+.dgf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.dgf-chip, .dgf-tag {
+  cursor: pointer; font-size: 12.5px; line-height: 1.3; border-radius: 14px;
+  padding: 4px 10px; border: 1px solid transparent; background: #202027; color: #b4b4bb;
+}
+.dgf-chip:hover, .dgf-tag:hover { border-color: #3a3a44; color: #e8e8ea; }
+.dgf-chip[aria-pressed="true"] { background: #1b2a40; color: #cfe2ff; border-color: #2f4f7a; }
+.dgf-chip .c { color: #6f6f78; margin-left: 5px; font-variant-numeric: tabular-nums; }
+.dgf-chip[aria-pressed="true"] .c { color: #8fb3e6; }
+.dgf-palette.none .dgf-chip[aria-pressed="true"] { background: #2b1414; color: #f0b0b0; border-color: #6a2a2a; }
+.dgf-check { display: flex; align-items: center; gap: 7px; margin-top: 9px; color: #9a9aa2; cursor: pointer; }
+.dgf-check[hidden] { display: none; }
+.dgf-check input { margin: 0; accent-color: #6ea8ff; }
+.dgf-check .c { color: #6f6f78; }
+.dgf-hint { color: #6f6f78; font-size: 12.5px; margin: 0; }
+.dgf-rule {
+  border: 1px solid #26262b; border-radius: 8px; padding: 8px 10px; cursor: pointer;
+}
+.dgf-rule.on { border-color: #2f4f7a; background: #131b26; cursor: default; }
+.dgf-rulehead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dgf-seg { display: inline-flex; border: 1px solid #2c2c33; border-radius: 6px; overflow: hidden; }
+.dgf-seg button {
+  background: transparent; color: #9a9aa2; border: 0; cursor: pointer;
+  padding: 4px 9px; font-size: 12.5px;
+}
+.dgf-seg button + button { border-left: 1px solid #2c2c33; }
+.dgf-seg button:hover { color: #e8e8ea; }
+.dgf-seg button[aria-pressed="true"] { background: #2c2c33; color: #e8e8ea; }
+.dgf-rulecount { color: #6f6f78; font-size: 12px; flex: 1 1 auto; }
+.dgf-x {
+  background: transparent; border: 0; color: #6f6f78; cursor: pointer;
+  font-size: 17px; line-height: 1; padding: 2px 4px; border-radius: 5px;
+}
+.dgf-x:hover { color: #e8e8ea; background: #202027; }
+.dgf-ruletags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dgf-tag { background: #1b2a40; color: #cfe2ff; }
+.dgf-rule.none .dgf-tag { background: #2b1414; color: #f0b0b0; }
+.dgf-tag span { opacity: .6; margin-left: 3px; }
+.dgf-joiner {
+  text-align: center; color: #e0af52; font-size: 11px; font-weight: 700;
+  letter-spacing: .1em; margin: 5px 0;
+}
+.dgf-ruleactions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.dgf-link {
+  background: transparent; border: 0; padding: 0; cursor: pointer;
+  color: #6ea8ff; font-size: 13px;
+}
+.dgf-link:hover { text-decoration: underline; }
+.dgf-join { display: inline-flex; align-items: center; gap: 7px; color: #8a8a92; }
+.dgf-join[hidden] { display: none; }
+.dgf-formula { margin-top: 10px; color: #9a9aa2; font-size: 12.5px; line-height: 1.6; }
+.dgf-formula b { color: #e0af52; font-weight: 700; }
+.dgf-formula i { color: #e8e8ea; font-style: normal; }
+.dgf-more[hidden] { display: none; }
+.dgf-more { margin-top: 9px; }
+.dgf-foot {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid #1c1c21;
+}
+.dgf-reset {
+  cursor: pointer; font-size: 13px; color: #d4d4d8; background: #202027;
+  border: 1px solid #2c2c33; border-radius: 6px; padding: 5px 11px;
+}
+.dgf-reset:hover { border-color: #3a3a44; color: #fff; }
+.dgf-note { color: #5f5f68; font-size: 12px; }
+.dgf-empty { color: #9a9aa2; margin: 14px 0 0; }
+.dgf-empty[hidden] { display: none; }
+/* "My labels": the one-tap switch in the bar, and per record the reason it
+   is in (where you have the label from, or how it is related to yours). */
+.dgf-mine {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: transparent; color: #b4b4bb; font-size: 13px;
+  border: 1px solid #26262b; border-radius: 6px; padding: 6px 10px;
+}
+.dgf-mine:hover { color: #e8e8ea; border-color: #3a3a44; }
+.dgf-mine[aria-pressed="true"] { background: #15261b; color: #bfe8c9; border-color: #2f6a43; }
+.dgf-mine[hidden] { display: none; }
+.dgf-mynote { margin-top: 9px; }
+.dg-why { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 7px; }
+.dg-why[hidden] { display: none; }
+.dg-why span {
+  font-size: 11.5px; line-height: 1.35; border-radius: 10px; padding: 2px 8px;
+  background: #15261b; color: #bfe8c9;
+}
+.dg-why .lb { background: transparent; color: #8a8a92; padding: 2px 2px 2px 0; }
+.dg-why .r { background: #1b2a40; color: #cfe2ff; }
+.dg-why .f { background: #261d38; color: #d9c8ff; }
+@media (max-width: 520px) {
+  .dgf-summary { font-size: 12px; }
+  .dgf-panel { padding: 12px 11px; }
+}
+</style><script>
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('digest.filter.v1') || 'null');
+    if (!s || !s.live) return;
+    var root = document.documentElement;
+    root.classList.add('dgf-wait');
+    setTimeout(function () { root.classList.remove('dgf-wait'); }, 8000);
+  } catch (err) {}
+})();
+</script></head><body>
 <div style="position:fixed;left:-9999px;top:0;width:200px;height:113px;"><div id="yt-audio-host"></div></div>
 <div class="wrap">
 <div class="topnav"><a href="https://joor241.github.io/discogs-genre-digest/likes.html"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 20.3l-1.45-1.32C5.4 14.24 2 11.16 2 7.4 2 4.42 4.42 2 7.4 2c1.68 0 3.3.78 4.6 2.09C13.3 2.78 14.92 2 16.6 2 19.58 2 22 4.42 22 7.4c0 3.76-3.4 6.84-8.55 11.58z"/></svg> Likes</a><a href="https://joor241.github.io/discogs-genre-digest/settings.html"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94a7.1 7.1 0 000-1.88l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.6-.22l-2.39.96a7 7 0 00-1.62-.94l-.36-2.54a.5.5 0 00-.5-.42h-3.84a.5.5 0 00-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 00-.6.22L2.71 8.84a.5.5 0 00.12.64l2.03 1.58a7.1 7.1 0 000 1.88l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 00-.12-.64zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/></svg> Settings</a><span id="preload" class="preload" hidden><span class="pfill"></span><span class="plabel"></span></span></div>
 <h1>New on Discogs</h1>
 <p class="sub">165 record(s) listed since Tue 15 Dec 2026, 13:57 UTC &middot; house</p>
+<div id="dgfilter" class="dgf"></div>
 <h2>Offbeat Records &middot; 24 <span style="color:#6f6f78;font-weight:normal;font-size:12px;">&mdash; filter: house</span></h2>
 <div class="rec"><img src="https://i.discogs.com/01IvGxOZDrSsY8bhOHHflY0d9GbXKTFsTyVJM24rLgU/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTI5ODky/NS0xMjg3OTM5NDA0/LmpwZWc.jpeg" alt=""><div class="body"><div class="title"><a href="https://www.discogs.com/sell/item/4615201064">Negrocan - Aquela Esquina (The Remixes) (12&quot;)</a></div><div class="meta"><span class="price">7.00 EUR</span><span class="badge">Very Good Plus (VG+)</span><span class="badge format">Vinyl</span><span class="badge vinylonly">&#9733; Vinyl Only</span><a class="buy" href="https://www.discogs.com/sell/item/4615201064">Buy on Discogs &rarr;</a><button class="likebtn" type="button" aria-label="Like" aria-pressed="false" data-like-key="https://www.discogs.com/sell/item/4615201064" data-like-payload="{&quot;description&quot;: &quot;Negrocan - Aquela Esquina (The Remixes) (12\&quot;)&quot;, &quot;price&quot;: &quot;7.00 EUR&quot;, &quot;url&quot;: &quot;https://www.discogs.com/sell/item/4615201064&quot;, &quot;store&quot;: &quot;Offbeat Records&quot;, &quot;thumb&quot;: &quot;https://i.discogs.com/01IvGxOZDrSsY8bhOHHflY0d9GbXKTFsTyVJM24rLgU/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTI5ODky/NS0xMjg3OTM5NDA0/LmpwZWc.jpeg&quot;, &quot;formats&quot;: [&quot;Vinyl&quot;], &quot;videos&quot;: [{&quot;title&quot;: &quot;Aquela Esquina (Snowboys Hammond Remix)&quot;, &quot;yt&quot;: &quot;17X2TH4xPgM&quot;, &quot;src&quot;: null, &quot;dur&quot;: 331}, {&quot;title&quot;: &quot;Negrocan - Aquela Esquina (Messy Boys Dub Mix)&quot;, &quot;yt&quot;: &quot;oyjq5_LB3_w&quot;, &quot;src&quot;: null, &quot;dur&quot;: 356}, {&quot;title&quot;: &quot;Negrocan - Aquela Esquina (Grant Nelson Dub Mix)&quot;, &quot;yt&quot;: &quot;ba1YVRDMyqQ&quot;, &quot;src&quot;: null, &quot;dur&quot;: 428}, {&quot;title&quot;: &quot;Cada Vez (Grant Nelson Radio Edit)&quot;, &quot;yt&quot;: &quot;F5huXhvBZ4o&quot;, &quot;src&quot;: null, &quot;dur&quot;: 233}, {&quot;title&quot;: &quot;African Bird&quot;, &quot;yt&quot;: &quot;c7Ms8KbZCps&quot;, &quot;src&quot;: null, &quot;dur&quot;: 330}, {&quot;title&quot;: &quot;Negrocan - Aquela Esquina (Original Album Version)&quot;, &quot;yt&quot;: &quot;8nHOOC_DMNY&quot;, &quot;src&quot;: null, &quot;dur&quot;: 295}], &quot;tracklist&quot;: [{&quot;pos&quot;: &quot;A1&quot;, &quot;artist&quot;: &quot;&quot;, &quot;title&quot;: &quot;Aquela Esquina (John \&quot;Julius\&quot; Knight \&quot;Latin Vibe Dub\&quot;)&quot;, &quot;dur&quot;: &quot;&quot;}, {&quot;pos&quot;: &quot;A2&quot;, &quot;artist&quot;: &quot;&quot;, &quot;title&quot;: &quot;Aquela Esquina (Tom Gianelli \&quot;Il Patrino Dub\&quot;)&quot;, &quot;dur&quot;: &quot;&quot;}, {&quot;pos&quot;: &quot;B1&quot;, &quot;artist&quot;: &quot;&quot;, &quot;title&quot;: &quot;Aquela Esquina (Messy Boys \&quot;Dub Mix\&quot;)&quot;, &quot;dur&quot;: &quot;&quot;}, {&quot;pos&quot;: &quot;B2&quot;, &quot;artist&quot;: &quot;&quot;, &quot;title&quot;: &quot;Aquela Esquina (Grant Nelson \&quot;Spanish Vox Mix\&quot;)&quot;, &quot;dur&quot;: &quot;&quot;}], &quot;have&quot;: 182, &quot;want&quot;: 69, &quot;release_id&quot;: 298925}">&#9825;</button></div><div class="fineprint">Swing City Records - CITY 1030 - 2001 &middot; <span class="community">Have 182 · Want 69</span></div><div class="tags">Electronic, House</div><ol class="tracklist" aria-label="Tracklist"><li><span class="pos">A1</span><span class="tt">Aquela Esquina (John &quot;Julius&quot; Knight &quot;Latin Vibe Dub&quot;)</span><span class="tdur"></span></li><li><span class="pos">A2</span><span class="tt">Aquela Esquina (Tom Gianelli &quot;Il Patrino Dub&quot;)</span><span class="tdur"></span></li><li><span class="pos">B1</span><span class="tt">Aquela Esquina (Messy Boys &quot;Dub Mix&quot;)</span><span class="tdur"></span></li><li><span class="pos">B2</span><span class="tt">Aquela Esquina (Grant Nelson &quot;Spanish Vox Mix&quot;)</span><span class="tdur"></span></li></ol><ul class="tracks"><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Aquela Esquina (Snowboys Hammond Remix)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Aquela Esquina (Snowboys Hammond Remix)" data-yt="17X2TH4xPgM" data-dur="331"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 5:31</span><a class="ytlink" href="https://www.youtube.com/watch?v=17X2TH4xPgM" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Aquela Esquina (Snowboys Hammond Remix) on YouTube">&#8599;</a></div><div class="tname">Aquela Esquina (Snowboys Hammond Remix)</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Negrocan - Aquela Esquina (Messy Boys Dub Mix)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Negrocan - Aquela Esquina (Messy Boys Dub Mix)" data-yt="oyjq5_LB3_w" data-dur="356"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 5:56</span><a class="ytlink" href="https://www.youtube.com/watch?v=oyjq5_LB3_w" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Negrocan - Aquela Esquina (Messy Boys Dub Mix) on YouTube">&#8599;</a></div><div class="tname">Negrocan - Aquela Esquina (Messy Boys Dub Mix)</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Negrocan - Aquela Esquina (Grant Nelson Dub Mix)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Negrocan - Aquela Esquina (Grant Nelson Dub Mix)" data-yt="ba1YVRDMyqQ" data-dur="428"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 7:08</span><a class="ytlink" href="https://www.youtube.com/watch?v=ba1YVRDMyqQ" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Negrocan - Aquela Esquina (Grant Nelson Dub Mix) on YouTube">&#8599;</a></div><div class="tname">Negrocan - Aquela Esquina (Grant Nelson Dub Mix)</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Cada Vez (Grant Nelson Radio Edit)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Cada Vez (Grant Nelson Radio Edit)" data-yt="F5huXhvBZ4o" data-dur="233"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 3:53</span><a class="ytlink" href="https://www.youtube.com/watch?v=F5huXhvBZ4o" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Cada Vez (Grant Nelson Radio Edit) on YouTube">&#8599;</a></div><div class="tname">Cada Vez (Grant Nelson Radio Edit)</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play African Bird"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="African Bird" data-yt="c7Ms8KbZCps" data-dur="330"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 5:30</span><a class="ytlink" href="https://www.youtube.com/watch?v=c7Ms8KbZCps" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch African Bird on YouTube">&#8599;</a></div><div class="tname">African Bird</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Negrocan - Aquela Esquina (Original Album Version)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Negrocan - Aquela Esquina (Original Album Version)" data-yt="8nHOOC_DMNY" data-dur="295"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 4:55</span><a class="ytlink" href="https://www.youtube.com/watch?v=8nHOOC_DMNY" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Negrocan - Aquela Esquina (Original Album Version) on YouTube">&#8599;</a></div><div class="tname">Negrocan - Aquela Esquina (Original Album Version)</div></li></ul></div></div>
 <div class="rec"><img src="https://i.discogs.com/-1wGjJosRpDV8CXC8LZLXGwQ-NUeu3i-he2yJC__Xx0/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTExMjM3/OTYtMTQwNTIzODE3/MS03MDY0LmpwZWc.jpeg" alt=""><div class="body"><div class="title"><a href="https://www.discogs.com/sell/item/4615197857">Beth Orton - Central Reservation (12&quot;, Single)</a></div><div class="meta"><span class="price">7.00 EUR</span><span class="badge">Very Good Plus (VG+)</span><span class="badge format">Vinyl</span><span class="badge vinylonly">&#9733; Vinyl Only</span><a class="buy" href="https://www.discogs.com/sell/item/4615197857">Buy on Discogs &rarr;</a><button class="likebtn" type="button" aria-label="Like" aria-pressed="false" data-like-key="https://www.discogs.com/sell/item/4615197857" data-like-payload="{&quot;description&quot;: &quot;Beth Orton - Central Reservation (12\&quot;, Single)&quot;, &quot;price&quot;: &quot;7.00 EUR&quot;, &quot;url&quot;: &quot;https://www.discogs.com/sell/item/4615197857&quot;, &quot;store&quot;: &quot;Offbeat Records&quot;, &quot;thumb&quot;: &quot;https://i.discogs.com/-1wGjJosRpDV8CXC8LZLXGwQ-NUeu3i-he2yJC__Xx0/rs:fit/g:sm/q:40/h:150/w:150/czM6Ly9kaXNjb2dz/LWRhdGFiYXNlLWlt/YWdlcy9SLTExMjM3/OTYtMTQwNTIzODE3/MS03MDY0LmpwZWc.jpeg&quot;, &quot;formats&quot;: [&quot;Vinyl&quot;], &quot;videos&quot;: [{&quot;title&quot;: &quot;Beth Orton – Central Reservation (Spiritual Life Ibadan Remix)&quot;, &quot;yt&quot;: &quot;B7M9B9z85b8&quot;, &quot;src&quot;: null, &quot;dur&quot;: 469}, {&quot;title&quot;: &quot;Beth Orton - Central Reservation&quot;, &quot;yt&quot;: &quot;Th3gkE_sP9k&quot;, &quot;src&quot;: null, &quot;dur&quot;: 242}, {&quot;title&quot;: &quot;Beth Orton - Central Reservation -  (Deep Dish Modern Red Neck 2000 Dub)&quot;, &quot;yt&quot;: &quot;fcV-Tf_kWe0&quot;, &quot;src&quot;: null, &quot;dur&quot;: 545}, {&quot;title&quot;: &quot;Central Reservation (Original Version)&quot;, &quot;yt&quot;: &quot;vUVa6I3c2Ik&quot;, &quot;src&quot;: null, &quot;dur&quot;: 291}, {&quot;title&quot;: &quot;Central Reservation (The Then Again Version)&quot;, &quot;yt&quot;: &quot;9FktbLGlv4I&quot;, &quot;src&quot;: null, &quot;dur&quot;: 242}, {&quot;title&quot;: &quot;Central Reservation (Spiritual Life - Ibadan Edit)&quot;, &quot;yt&quot;: &quot;7d4JRZ1d9J4&quot;, &quot;src&quot;: null, &quot;dur&quot;: 245}], &quot;tracklist&quot;: [{&quot;pos&quot;: &quot;A&quot;, &quot;artist&quot;: &quot;&quot;, &quot;title&quot;: &quot;Central Reservation (Spiritual Life/Ibadan Remix)&quot;, &quot;dur&quot;: &quot;7:55&quot;}, {&quot;pos&quot;: &quot;B&quot;, &quot;artist&quot;: &quot;&quot;, &quot;title&quot;: &quot;Central Reservation (Deep Dish Modern Red Neck 2000 Dub)&quot;, &quot;dur&quot;: &quot;8:04&quot;}], &quot;have&quot;: 717, &quot;want&quot;: 172, &quot;release_id&quot;: 1123796}">&#9825;</button></div><div class="fineprint">Heavenly - HVN9212 - 1999 &middot; <span class="community">Have 717 · Want 172</span></div><div class="tags">Electronic, House, Deep House</div><ol class="tracklist" aria-label="Tracklist"><li><span class="pos">A</span><span class="tt">Central Reservation (Spiritual Life/Ibadan Remix)</span><span class="tdur">7:55</span></li><li><span class="pos">B</span><span class="tt">Central Reservation (Deep Dish Modern Red Neck 2000 Dub)</span><span class="tdur">8:04</span></li></ol><ul class="tracks"><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Beth Orton – Central Reservation (Spiritual Life Ibadan Remix)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Beth Orton – Central Reservation (Spiritual Life Ibadan Remix)" data-yt="B7M9B9z85b8" data-dur="469"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 7:49</span><a class="ytlink" href="https://www.youtube.com/watch?v=B7M9B9z85b8" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Beth Orton – Central Reservation (Spiritual Life Ibadan Remix) on YouTube">&#8599;</a></div><div class="tname">Beth Orton – Central Reservation (Spiritual Life Ibadan Remix)</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Beth Orton - Central Reservation"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Beth Orton - Central Reservation" data-yt="Th3gkE_sP9k" data-dur="242"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 4:02</span><a class="ytlink" href="https://www.youtube.com/watch?v=Th3gkE_sP9k" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Beth Orton - Central Reservation on YouTube">&#8599;</a></div><div class="tname">Beth Orton - Central Reservation</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Beth Orton - Central Reservation -  (Deep Dish Modern Red Neck 2000 D…"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Beth Orton - Central Reservation -  (Deep Dish Modern Red Neck 2000 Dub)" data-yt="fcV-Tf_kWe0" data-dur="545"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 9:05</span><a class="ytlink" href="https://www.youtube.com/watch?v=fcV-Tf_kWe0" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Beth Orton - Central Reservation -  (Deep Dish Modern Red Neck 2000 D… on YouTube">&#8599;</a></div><div class="tname">Beth Orton - Central Reservation -  (Deep Dish Modern Red Neck 2000 D…</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Central Reservation (Original Version)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Central Reservation (Original Version)" data-yt="vUVa6I3c2Ik" data-dur="291"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 4:51</span><a class="ytlink" href="https://www.youtube.com/watch?v=vUVa6I3c2Ik" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Central Reservation (Original Version) on YouTube">&#8599;</a></div><div class="tname">Central Reservation (Original Version)</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Central Reservation (The Then Again Version)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Central Reservation (The Then Again Version)" data-yt="9FktbLGlv4I" data-dur="242"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 4:02</span><a class="ytlink" href="https://www.youtube.com/watch?v=9FktbLGlv4I" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Central Reservation (The Then Again Version) on YouTube">&#8599;</a></div><div class="tname">Central Reservation (The Then Again Version)</div></li><li class="track"><div class="trow"><button class="ppbtn" aria-label="Play Central Reservation (Spiritual Life - Ibadan Edit)"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button><div class="bar" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Central Reservation (Spiritual Life - Ibadan Edit)" data-yt="7d4JRZ1d9J4" data-dur="245"><div class="track"><div class="fill"></div></div></div><span class="time">0:00 / 4:05</span><a class="ytlink" href="https://www.youtube.com/watch?v=7d4JRZ1d9J4" target="_blank" rel="noopener noreferrer" title="Watch on YouTube" aria-label="Watch Central Reservation (Spiritual Life - Ibadan Edit) on YouTube">&#8599;</a></div><div class="tname">Central Reservation (Spiritual Life - Ibadan Edit)</div></li></ul></div></div>
@@ -399,6 +560,857 @@ footer a { color: #6ea8ff; }
 <footer>Generated 16 Dec 2026 15:57 UTC. Tap a bar to play from that point; only one track plays at a time. The arrow opens the original video on YouTube.<div style="margin-top:10px;">Earlier: <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-14.html">2026-12-14</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-13.html">2026-12-13</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-12.html">2026-12-12</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-11.html">2026-12-11</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-10.html">2026-12-10</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-09.html">2026-12-09</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-08.html">2026-12-08</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-07.html">2026-12-07</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-06.html">2026-12-06</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-05.html">2026-12-05</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-04.html">2026-12-04</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-03.html">2026-12-03</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-12-01.html">2026-12-01</a> &middot; <a href="https://joor241.github.io/discogs-genre-digest/archive/2026-11-30.html">2026-11-30</a></div></footer>
 </div><script>
 (function () {
+  var KEY = 'digest.filter.v1';
+  var root = document.documentElement;
+  var wrap = document.querySelector('.wrap');
+
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function money(v) { return '€' + (v % 1 ? v.toFixed(2) : String(v)); }
+
+  // ---- my labels ----
+  //
+  // labels.json (built on the owner's pc by labeldb/, see labeldb/README.md)
+  // lists the labels from their Spotify house playlists, SoundCloud likes and
+  // hearts here ("c"), their parent labels and sublabels ("f") and labels that
+  // share artists with them on Discogs ("r"). Names are matched on a key that
+  // labeldb.common.label_key computes the same way: no accents, punctuation,
+  // Discogs "(2)", or trailing "Records"/"Music". Keep the two in step.
+  var GENERIC = { records: 1, record: 1, recordings: 1, recording: 1, rec: 1, recs: 1,
+                  music: 1, musique: 1, label: 1, ltd: 1, limited: 1, inc: 1, llc: 1,
+                  bv: 1, gmbh: 1, uk: 1, us: 1, digital: 1, vinyl: 1 };
+  var DISAMBIG = /\s*\(\d+\)\s*$/;
+
+  function nameKey(s) {
+    s = String(s || '').replace(DISAMBIG, '').trim();
+    if (s.normalize) {
+      s = s.normalize('NFKD').replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g, '');
+    }
+    s = s.toLowerCase().replace(/&/g, ' and ').replace(/['\u2019]/g, '');
+    var w = s.replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+    while (w.length > 1 && GENERIC[w[w.length - 1]]) w.pop();
+    if (w.length > 1 && w[0] === 'the') w.shift();
+    return w.join(' ');
+  }
+
+  // null: still loading; false: not available; otherwise the parsed file.
+  var LAB = null;
+  var PRIO = { c: 0, f: 1, r: 2 };
+
+  function labelsUrls() {
+    var own = /\/archive\//.test(location.pathname) ? '../labels.json' : 'labels.json';
+    var likes = document.querySelector('.topnav a[href*="likes.html"]');
+    var site = likes && likes.href ? likes.href.replace(/likes\.html.*$/, 'labels.json') : '';
+    return site && site !== new URL(own, location.href).href ? [own, site] : [own];
+  }
+
+  function loadLabels(done) {
+    var urls = labelsUrls();
+    (function next(i) {
+      if (i >= urls.length || !window.fetch) { done(false); return; }
+      fetch(urls[i], { cache: 'no-cache' }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (data) {
+        if (data && data.keys && data.labels) done(data); else next(i + 1);
+      }).catch(function () { next(i + 1); });
+    })(0);
+  }
+
+  // The record's label as the page wrote it: data-label on pages since this
+  // existed, else the first part of the fine print ("Label - catno - year"),
+  // unless that is all there is and it looks like a catalogue number (a shop
+  // that gives no label). Yoyaku lists several labels with commas; the whole
+  // line is tried too, for a label with a comma in its name.
+  function readLabels(el) {
+    var raw = el.getAttribute('data-label');
+    if (raw == null) {
+      var fp = el.querySelector('.fineprint');
+      var first = fp && fp.firstChild;
+      if (!first || first.nodeType !== 3) return [];
+      var parts = first.nodeValue.replace(/[\s·]+$/, '').split(' - ');
+      raw = parts[0].trim();
+      if (parts.length === 1 && /\d/.test(raw) && !/\s/.test(raw)) return [];
+    }
+    raw = raw.trim();
+    if (!raw) return [];
+    var out = [raw];
+    raw.split(/,\s+/).forEach(function (s) {
+      s = s.trim();
+      if (s && out.indexOf(s) === -1) out.push(s);
+    });
+    return out;
+  }
+
+  // The best entry for a record: own labels before family before related. A
+  // Discogs name with "(2)" only matches that very label, not a namesake.
+  // An entry's exact Discogs name is its "d", or its "n" when that is the
+  // same; "x" marks one known by name only, which any namesake matches.
+  function findMine(names) {
+    var best = null;
+    for (var i = 0; i < names.length; i++) {
+      var idx = LAB.keys[nameKey(names[i])];
+      if (idx == null) continue;
+      var entry = LAB.labels[idx];
+      if (!entry) continue;
+      var exact = entry.x ? null : entry.d || entry.n;
+      if (exact && DISAMBIG.test(names[i]) && exact !== names[i]) continue;
+      if (!best || PRIO[entry.t] < PRIO[best.entry.t]) best = { entry: entry, name: names[i] };
+    }
+    return best;
+  }
+
+  // One row of small tags: the label, then where it comes from. Hovering a
+  // tag says the same in words.
+  function whyHtml(m) {
+    var e = m.entry;
+    function tag(cls, text, title) {
+      return '<span' + (cls ? ' class="' + cls + '"' : '') + ' title="' + esc(title) + '">' +
+        esc(text) + '</span>';
+    }
+    function n(v, one, many) { return v + ' ' + (v === 1 ? one : many); }
+    var out = tag('lb', e.n, e.y && e.y[0]
+      ? 'In your collection since ' + e.y[0] + (e.y[1] && e.y[1] !== e.y[0] ? ', last added ' + e.y[1] : '')
+      : 'Label');
+    if (e.t === 'c') {
+      if (e.sp) out += tag('', 'Spotify ' + e.sp, n(e.sp, 'track', 'tracks') + ' in your Spotify house playlists');
+      if (e.sc) out += tag('', 'SoundCloud ' + e.sc, n(e.sc, 'like', 'likes') + ' on SoundCloud');
+      if (e.h) out += tag('', '♥ ' + e.h, n(e.h, 'record', 'records') + ' you hearted here');
+    } else if (e.t === 'f') {
+      out += tag('f', (e.rel === 'sub' ? 'Sublabel of ' : 'Parent of ') + e.of,
+        'Discogs lists it as ' + (e.rel === 'sub' ? 'a sublabel of ' : 'the parent label of ') +
+        e.of + ', one of your labels');
+    } else {
+      out += tag('r', n(e.a, 'artist', 'artists') + ' shared with ' + e.via,
+        n(e.a, 'artist has', 'artists have') + ' released on both this label and ' + e.via +
+        ' (Discogs)' + (e.s > e.a ? '; ' + e.s + ' shared with your labels in all' : ''));
+    }
+    return out;
+  }
+
+  function mineAllowed(rec) {
+    return !!rec.mine && (state.mine === 'related' || rec.mine.entry.t === 'c');
+  }
+
+  function labelsLoaded(data) {
+    LAB = data || false;
+    if (LAB) {
+      recs.forEach(function (rec) {
+        rec.mine = rec.labels.length ? findMine(rec.labels) : null;
+        if (!rec.mine) return;
+        var why = document.createElement('div');
+        why.className = 'dg-why';
+        why.hidden = true;
+        why.innerHTML = whyHtml(rec.mine);
+        var body = rec.el.querySelector('.body') || rec.el;
+        body.insertBefore(why, body.firstChild);
+        rec.why = why;
+      });
+    }
+    apply();
+    root.classList.remove('dgf-wait');
+  }
+
+  // ---- reading the page ----
+
+  // Rough, and only so that a seller pricing in another currency still
+  // sorts sensibly against a euro amount. Every store on these pages so
+  // far prices in euros; a currency missing here counts as "no price".
+  var RATES = { EUR: 1, USD: 0.9, GBP: 1.15, CHF: 1.05, JPY: 0.006 };
+  var SYMBOLS = { '€': 'EUR', '$': 'USD', '£': 'GBP', '¥': 'JPY' };
+
+  function readPrice(el) {
+    var badge = el.querySelector('.meta .price');
+    var text = badge ? badge.textContent.replace(/ /g, ' ') : '';
+    var m = /(\d+(?:[.,]\d+)?)/.exec(text);
+    if (!m) return null;  // "price on request"
+    var code = /\b([A-Z]{3})\b/.exec(text);
+    var sym = /[€$£¥]/.exec(text);
+    var cur = code ? code[1] : sym ? SYMBOLS[sym[0]] : 'EUR';
+    var rate = RATES[cur];
+    var value = parseFloat(m[1].replace(',', '.'));
+    return rate && isFinite(value) ? Math.round(value * rate * 100) / 100 : null;
+  }
+
+  function readYear(el) {
+    if (el.hasAttribute('data-year')) {
+      var y = parseInt(el.getAttribute('data-year'), 10);
+      return y > 1800 ? y : null;
+    }
+    // Older pages: only a Discogs record's fine print ends in its year
+    // ("Label - catno - 1995"); for the shops that last part is a catno.
+    var link = el.querySelector('.title a');
+    if (!link || !/discogs\.com/.test(link.getAttribute('href') || '')) return null;
+    var fp = el.querySelector('.fineprint');
+    var first = fp && fp.firstChild;
+    if (!first || first.nodeType !== 3) return null;
+    var parts = first.nodeValue.replace(/[\s·]+$/, '').split(' - ');
+    var last = parts[parts.length - 1].trim();
+    return /^(19|20)\d\d$/.test(last) ? parseInt(last, 10) : null;
+  }
+
+  // The one Discogs genre with commas of its own.
+  var FOLK = 'Folk, World, & Country';
+
+  function readTags(el) {
+    var line = el.querySelector('.tags');
+    var text = line ? line.textContent.trim() : '';
+    if (!text || text === 'untagged' || text === 'new arrival') return [];
+    var out = [];
+    if (text.indexOf(FOLK) !== -1) { out.push(FOLK); text = text.split(FOLK).join(','); }
+    var parts = text.split(',');
+    for (var i = 0; i < parts.length; i++) {
+      var t = parts[i].trim();
+      if (t) out.push(t);
+    }
+    return out;
+  }
+
+  function readPage() {
+    var recs = [], sections = [], current = null;
+    for (var el = wrap.firstElementChild; el; el = el.nextElementSibling) {
+      if (el.tagName === 'H2') {
+        var text = el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild : null;
+        current = { h2: el, text: text, base: text ? text.nodeValue : '', recs: [] };
+        sections.push(current);
+        continue;
+      }
+      if (!el.classList.contains('rec')) continue;
+      var rec = { el: el, price: readPrice(el), year: readYear(el), tags: {}, ok: true,
+                  labels: readLabels(el), mine: null, why: null };
+      var names = readTags(el);
+      for (var i = 0; i < names.length; i++) rec.tags[norm(names[i])] = names[i];
+      recs.push(rec);
+      if (current) current.recs.push(rec);
+    }
+    return { recs: recs, sections: sections };
+  }
+
+  // ---- what is set ----
+
+  var MODES = [['any', 'any of'], ['all', 'all of'], ['none', 'none of']];
+
+  // mine: '' (off), 'mine' (only labels you collect) or 'related' (those,
+  // their parent labels and sublabels, and labels sharing their artists).
+  // mineLast is what the Personal button turns back on.
+  function blank() {
+    return { v: 1, on: true, mine: '', mineLast: 'related',
+             price: { min: null, max: null, unknown: true },
+             year: { min: null, max: null, unknown: true },
+             genre: { join: 'and', rules: [] } };
+  }
+
+  function num(v) {
+    if (typeof v === 'string') v = v.trim() === '' ? NaN : parseFloat(v.replace(',', '.'));
+    return typeof v === 'number' && isFinite(v) ? v : null;
+  }
+
+  function load() {
+    var s = blank(), raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (err) {}
+    if (!raw || typeof raw !== 'object') return s;
+    s.on = raw.on !== false;
+    s.mine = raw.mine === 'mine' || raw.mine === 'related' ? raw.mine : '';
+    s.mineLast = raw.mineLast === 'mine' ? 'mine' : 'related';
+    ['price', 'year'].forEach(function (k) {
+      var r = raw[k] || {};
+      s[k] = { min: num(r.min), max: num(r.max), unknown: r.unknown !== false };
+    });
+    var g = raw.genre || {};
+    s.genre.join = g.join === 'or' ? 'or' : 'and';
+    (Array.isArray(g.rules) ? g.rules : []).forEach(function (r) {
+      if (!r || !Array.isArray(r.tags)) return;
+      var tags = [];
+      r.tags.forEach(function (t) {
+        var k = t && norm(t.k);
+        if (k && !tags.some(function (x) { return x.k === k; })) {
+          tags.push({ k: k, label: String(t.label || k) });
+        }
+      });
+      if (tags.length) {
+        s.genre.rules.push({ mode: r.mode === 'all' || r.mode === 'none' ? r.mode : 'any', tags: tags });
+      }
+    });
+    return s;
+  }
+
+  function rangeSet(r) { return r.min != null || r.max != null || !r.unknown; }
+  function liveRules() { return state.genre.rules.filter(function (r) { return r.tags.length; }); }
+  function hasCriteria() {
+    return !!state.mine || rangeSet(state.price) || rangeSet(state.year) || liveRules().length > 0;
+  }
+  function isLive() { return state.on && hasCriteria(); }
+
+  function save() {
+    state.live = isLive();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) {}
+  }
+
+  // ---- matching ----
+
+  function inRange(r, v) {
+    if (v == null) return r.unknown;
+    var lo = r.min, hi = r.max;
+    if (lo != null && hi != null && lo > hi) { var t = lo; lo = hi; hi = t; }
+    return (lo == null || v >= lo) && (hi == null || v <= hi);
+  }
+
+  function ruleOk(rule, rec) {
+    var hits = 0;
+    for (var i = 0; i < rule.tags.length; i++) if (rec.tags[rule.tags[i].k]) hits++;
+    if (rule.mode === 'all') return hits === rule.tags.length;
+    if (rule.mode === 'none') return hits === 0;
+    return hits > 0;
+  }
+
+  function genreOk(rec, rules) {
+    if (!rules.length) return true;
+    var any = state.genre.join === 'or';
+    for (var i = 0; i < rules.length; i++) {
+      if (ruleOk(rules[i], rec) === any) return any;
+    }
+    return !any;
+  }
+
+  // While labels.json is on its way nothing passes Personal (the page waits,
+  // and the player preloads nothing it would hide a moment later); without
+  // the file Personal cannot judge anything, so it lets everything through.
+  function mineOk(rec) {
+    if (!state.mine || LAB === false) return true;
+    return LAB !== null && mineAllowed(rec);
+  }
+
+  function mineWaiting() { return isLive() && !!state.mine && LAB === null; }
+
+  function matches(rec, rules) {
+    if (!mineOk(rec)) return false;
+    if (rangeSet(state.price) && !inRange(state.price, rec.price)) return false;
+    if (rangeSet(state.year) && !inRange(state.year, rec.year)) return false;
+    return genreOk(rec, rules);
+  }
+
+  // ---- the page itself ----
+
+  var data, recs, sections, state, mount, els, active = 0, showAll = false;
+  var tagList = [], tagByKey = {}, decades = [], priceRange = null;
+  var unknownPrice = 0, unknownYear = 0, thisYear = new Date().getFullYear();
+
+  function start() {
+    data = readPage();
+    recs = data.recs; sections = data.sections;
+    mount = document.getElementById('dgfilter');
+    if (!recs.length) {
+      if (mount) mount.parentNode.removeChild(mount);
+      return;
+    }
+    if (!mount) {
+      mount = document.createElement('div');
+      mount.id = 'dgfilter';
+      mount.className = 'dgf';
+      var sub = wrap.querySelector('.sub');
+      wrap.insertBefore(mount, sub ? sub.nextSibling : wrap.firstChild);
+    }
+    summarisePage();
+    state = load();
+    active = Math.max(0, state.genre.rules.length - 1);
+    build();
+    apply();
+    loadLabels(labelsLoaded);
+  }
+
+  function summarisePage() {
+    var counts = {}, byDecade = {}, lo = null, hi = null;
+    recs.forEach(function (rec) {
+      for (var k in rec.tags) {
+        var c = counts[k] || (counts[k] = { k: k, n: 0, names: {} });
+        c.n++;
+        c.names[rec.tags[k]] = (c.names[rec.tags[k]] || 0) + 1;
+      }
+      if (rec.price == null) unknownPrice++;
+      else { lo = lo == null ? rec.price : Math.min(lo, rec.price); hi = hi == null ? rec.price : Math.max(hi, rec.price); }
+      if (rec.year == null) unknownYear++;
+      else { var d = Math.floor(rec.year / 10) * 10; byDecade[d] = (byDecade[d] || 0) + 1; }
+    });
+    for (var k in counts) {
+      // Shown the way most of the page writes it, capitals first: clone.nl's
+      // "house" and Discogs' "House" are one genre here.
+      var names = Object.keys(counts[k].names).sort(function (a, b) {
+        var ca = a !== a.toLowerCase(), cb = b !== b.toLowerCase();
+        return ca !== cb ? (ca ? -1 : 1) : counts[k].names[b] - counts[k].names[a];
+      });
+      counts[k].label = names[0];
+      tagList.push(counts[k]);
+      tagByKey[k] = counts[k];
+    }
+    tagList.sort(function (a, b) { return b.n - a.n || (a.label < b.label ? -1 : 1); });
+    decades = Object.keys(byDecade).map(Number).sort(function (a, b) { return b - a; })
+      .map(function (d) { return { d: d, n: byDecade[d] }; });
+    priceRange = lo == null ? null : { lo: Math.floor(lo), hi: Math.ceil(hi) };
+  }
+
+  function label(t) { return tagByKey[t.k] ? tagByKey[t.k].label : t.label; }
+
+  var ICON_FILTER = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" ' +
+    'focusable="false"><path fill="currentColor" d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>';
+  var ICON_CHEV = '<svg class="dgf-chev" viewBox="0 0 24 24" width="12" height="12" ' +
+    'aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 9l5 6 5-6z"/></svg>';
+  var ICON_SPARK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" ' +
+    'focusable="false"><path fill="currentColor" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg>';
+
+  function rangeInputs(key, unit, step) {
+    function box(which, ph) {
+      return '<label>' + (unit ? '<span>' + unit + '</span>' : '') +
+        '<input type="number" inputmode="' + (key === 'price' ? 'decimal' : 'numeric') +
+        '" min="0" step="' + step + '" data-f="' +
+        key + '.' + which + '" placeholder="' + ph + '" aria-label="' +
+        (which === 'min' ? 'Lowest ' : 'Highest ') + key + '"></label>';
+    }
+    // The page's own lowest and highest, as a hint of what is there.
+    var lo = key === 'price' ? (priceRange ? priceRange.lo : '') : (decades.length ? decades[decades.length - 1].d : '');
+    var hi = key === 'price' ? (priceRange ? priceRange.hi : '') : thisYear;
+    return '<div class="dgf-range">' + box('min', lo) + '<span>to</span>' +
+      box('max', hi) + '</div>';
+  }
+
+  function build() {
+    mount.innerHTML =
+      '<div class="dgf-bar">' +
+        '<button type="button" class="dgf-toggle" aria-expanded="false" aria-controls="dgf-panel">' +
+          ICON_FILTER + '<span>Filter</span><span class="dgf-n" hidden></span>' + ICON_CHEV +
+        '</button>' +
+        '<button type="button" class="dgf-mine" aria-pressed="false" ' +
+          'title="Only records on your labels, with the reason on each">' +
+          ICON_SPARK + '<span>Personal</span></button>' +
+        '<span class="dgf-summary"></span>' +
+        '<span class="dgf-count" aria-live="polite"></span>' +
+        '<button type="button" class="dgf-onoff" hidden></button>' +
+      '</div>' +
+      '<div class="dgf-panel" id="dgf-panel" hidden>' +
+        '<section class="dgf-sec"><h3>Personal</h3>' +
+          '<span class="dgf-seg" data-seg="mine"><button type="button" data-v="">Off</button>' +
+          '<button type="button" data-v="mine">My labels</button>' +
+          '<button type="button" data-v="related">+ related</button></span>' +
+          '<p class="dgf-hint dgf-mynote"></p>' +
+        '</section>' +
+        '<section class="dgf-sec"><h3>Price</h3>' + rangeInputs('price', '€', 'any') +
+          '<div class="dgf-chips" data-chips="price"></div>' +
+          '<label class="dgf-check" data-unknown="price"><input type="checkbox" data-f="price.unknown">' +
+          '<span>Also records without a price</span><span class="c"></span></label>' +
+        '</section>' +
+        '<section class="dgf-sec"><h3>Release year</h3>' + rangeInputs('year', '', '1') +
+          '<div class="dgf-chips" data-chips="year"></div>' +
+          '<label class="dgf-check" data-unknown="year"><input type="checkbox" data-f="year.unknown">' +
+          '<span>Also records without a year</span><span class="c"></span></label>' +
+        '</section>' +
+        '<section class="dgf-sec"><h3>Genres &amp; styles</h3>' +
+          '<div class="dgf-rules"></div>' +
+          '<div class="dgf-ruleactions">' +
+            '<button type="button" class="dgf-link" data-act="add">+ Add a rule</button>' +
+            '<span class="dgf-join" hidden>Rules combine with ' +
+              '<span class="dgf-seg" data-seg="join"><button type="button" data-v="and">AND</button>' +
+              '<button type="button" data-v="or">OR</button></span></span>' +
+          '</div>' +
+          '<div class="dgf-formula"></div>' +
+          '<input type="search" class="dgf-find" placeholder="Find a genre or style" ' +
+            'aria-label="Find a genre or style">' +
+          '<div class="dgf-chips dgf-palette"></div>' +
+          '<button type="button" class="dgf-link dgf-more" data-act="more" hidden></button>' +
+        '</section>' +
+        '<div class="dgf-foot">' +
+          '<button type="button" class="dgf-reset" data-act="reset">Clear all</button>' +
+          '<button type="button" class="dgf-link" data-act="undo" hidden>Undo</button>' +
+          '<span class="dgf-note">Kept in this browser, and used on every day’s page.</span>' +
+        '</div>' +
+      '</div>' +
+      '<p class="dgf-empty" hidden>Nothing on this page matches the filter. ' +
+        '<button type="button" class="dgf-link" data-act="off">Show everything</button></p>';
+    els = {
+      toggle: mount.querySelector('.dgf-toggle'), n: mount.querySelector('.dgf-n'),
+      summary: mount.querySelector('.dgf-summary'), count: mount.querySelector('.dgf-count'),
+      onoff: mount.querySelector('.dgf-onoff'), panel: mount.querySelector('.dgf-panel'),
+      rules: mount.querySelector('.dgf-rules'), join: mount.querySelector('.dgf-join'),
+      formula: mount.querySelector('.dgf-formula'), find: mount.querySelector('.dgf-find'),
+      palette: mount.querySelector('.dgf-palette'), more: mount.querySelector('.dgf-more'),
+      empty: mount.querySelector('.dgf-empty'), undo: mount.querySelector('[data-act="undo"]'),
+      mine: mount.querySelector('.dgf-mine'), mineSeg: mount.querySelector('[data-seg="mine"]'),
+      mynote: mount.querySelector('.dgf-mynote')
+    };
+    mount.addEventListener('click', onClick);
+    mount.addEventListener('input', onInput);
+    mount.addEventListener('change', onInput);
+    mount.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !els.panel.hidden) { openPanel(false); els.toggle.focus(); }
+    });
+  }
+
+  function openPanel(open) {
+    els.panel.hidden = !open;
+    els.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  // ---- reacting to the controls ----
+
+  // What "Clear all" threw away, until the next change: a combination of
+  // rules is work to put back together after a slip of the finger.
+  var typing = null, undoState = null;
+
+  function onInput(ev) {
+    var t = ev.target;
+    if (t === els.find) { renderPalette(); return; }
+    var f = t.getAttribute('data-f');
+    if (!f) return;
+    undoState = null;
+    var parts = f.split('.'), group = state[parts[0]];
+    if (parts[1] === 'unknown') {
+      group.unknown = t.checked;
+      apply();
+      return;
+    }
+    group[parts[1]] = num(t.value);
+    // Typing "1" on the way to "15" should not empty the page first.
+    clearTimeout(typing);
+    typing = setTimeout(apply, ev.type === 'change' ? 0 : 350);
+  }
+
+  function onClick(ev) {
+    var t = ev.target;
+    var btn = t.closest ? t.closest('button') : null;
+    var rule = t.closest ? t.closest('.dgf-rule') : null;
+    var ri = rule ? parseInt(rule.getAttribute('data-rule'), 10) : -1;
+    if (!btn) {
+      if (rule && ri !== active) { active = ri; render(); }
+      return;
+    }
+    var act = btn.getAttribute('data-act');
+    if (btn === els.toggle) { openPanel(els.panel.hidden); return; }
+    if (act === 'more') { showAll = !showAll; renderPalette(); return; }
+    if (act === 'undo') {
+      if (undoState) state = undoState;
+      undoState = null;
+      active = Math.max(0, state.genre.rules.length - 1);
+      syncInputs(true); apply(); return;
+    }
+    var keep = null;
+    if (act === 'reset') {
+      keep = hasCriteria() ? JSON.parse(JSON.stringify(state)) : null;
+      state = blank(); active = 0; showAll = false; els.find.value = '';
+      syncInputs(true);
+    }
+    undoState = keep;
+    if (act === 'reset') { apply(); return; }
+    if (btn === els.onoff) { state.on = !state.on; apply(); return; }
+    if (act === 'off') { state.on = false; apply(); return; }
+    if (btn === els.mine) {
+      if (state.mine && state.on) state.mine = '';
+      else { state.mine = state.mineLast; state.on = true; }
+      apply();
+      return;
+    }
+    if (act === 'add') {
+      var rules = state.genre.rules;
+      if (!rules.length || rules[rules.length - 1].tags.length) rules.push({ mode: 'any', tags: [] });
+      active = rules.length - 1;
+      render();
+      return;
+    }
+    var seg = btn.parentNode && btn.parentNode.getAttribute('data-seg');
+    if (seg === 'join') { state.genre.join = btn.getAttribute('data-v'); apply(); return; }
+    if (seg === 'mine') {
+      state.mine = btn.getAttribute('data-v');
+      if (state.mine) { state.mineLast = state.mine; state.on = true; }
+      apply();
+      return;
+    }
+    if (seg === 'mode' && ri !== -1) {
+      state.genre.rules[ri].mode = btn.getAttribute('data-v');
+      active = ri;
+      apply();
+      return;
+    }
+    if (btn.hasAttribute('data-del')) {
+      state.genre.rules.splice(ri, 1);
+      active = Math.max(0, Math.min(active > ri ? active - 1 : active, state.genre.rules.length - 1));
+      apply();
+      return;
+    }
+    if (btn.hasAttribute('data-untag')) {
+      var k = btn.getAttribute('data-untag');
+      var r = state.genre.rules[ri];
+      r.tags = r.tags.filter(function (x) { return x.k !== k; });
+      active = ri;
+      apply();
+      return;
+    }
+    if (btn.hasAttribute('data-tag')) { toggleTag(btn.getAttribute('data-tag')); return; }
+    if (btn.hasAttribute('data-pmax')) {
+      var v = parseFloat(btn.getAttribute('data-pmax'));
+      var same = state.price.max === v && state.price.min == null;
+      state.price.min = null; state.price.max = same ? null : v;
+      syncInputs(true); apply(); return;
+    }
+    if (btn.hasAttribute('data-ymin')) {
+      var lo = parseInt(btn.getAttribute('data-ymin'), 10);
+      var hiAttr = btn.getAttribute('data-ymax');
+      var hi = hiAttr ? parseInt(hiAttr, 10) : null;
+      var on = state.year.min === lo && state.year.max === hi;
+      state.year.min = on ? null : lo; state.year.max = on ? null : hi;
+      syncInputs(true); apply(); return;
+    }
+  }
+
+  function toggleTag(k) {
+    var rules = state.genre.rules;
+    if (!rules.length) { rules.push({ mode: 'any', tags: [] }); active = 0; }
+    var r = rules[Math.min(active, rules.length - 1)];
+    var had = r.tags.some(function (x) { return x.k === k; });
+    r.tags = had ? r.tags.filter(function (x) { return x.k !== k; })
+                 : r.tags.concat([{ k: k, label: tagByKey[k] ? tagByKey[k].label : k }]);
+    apply();
+  }
+
+  function syncInputs(force) {
+    var inputs = mount.querySelectorAll('input[data-f]');
+    for (var i = 0; i < inputs.length; i++) {
+      var p = inputs[i].getAttribute('data-f').split('.'), v = state[p[0]][p[1]];
+      if (p[1] === 'unknown') { inputs[i].checked = v; continue; }
+      if (!force && inputs[i] === document.activeElement) continue;
+      inputs[i].value = v == null ? '' : String(v);
+    }
+  }
+
+  // ---- applying it ----
+
+  function apply() {
+    clearTimeout(typing);
+    var live = isLive(), rules = liveRules(), shown = 0;
+    for (var i = 0; i < recs.length; i++) {
+      recs[i].ok = !live || matches(recs[i], rules);
+      if (recs[i].ok) shown++;
+    }
+    for (var j = 0; j < recs.length; j++) recs[j].el.classList.toggle('dg-out', !recs[j].ok);
+    // The reason tags show while Personal is filtering, on what it let through.
+    var why = live && !!state.mine && !!LAB;
+    for (var w = 0; w < recs.length; w++) {
+      if (recs[w].why) recs[w].why.hidden = !(why && recs[w].ok && mineAllowed(recs[w]));
+    }
+    sections.forEach(function (s) {
+      var n = 0;
+      for (var k = 0; k < s.recs.length; k++) if (s.recs[k].ok) n++;
+      s.h2.classList.toggle('dg-out', live && s.recs.length > 0 && n === 0);
+      if (s.text) {
+        s.text.nodeValue = live && n !== s.recs.length
+          ? s.base.replace(/(\d+)(\s*)$/, n + '/$1$2') : s.base;
+      }
+    });
+    save();
+    render(shown);
+    try {
+      document.dispatchEvent(new CustomEvent('digest:filter',
+        { detail: { shown: shown, total: recs.length } }));
+    } catch (err) {}
+  }
+
+  function render(shown) {
+    if (shown === undefined) {
+      shown = 0;
+      for (var i = 0; i < recs.length; i++) if (recs[i].ok) shown++;
+    }
+    var live = isLive(), set = hasCriteria();
+    var parts = summaryParts();
+    els.n.hidden = !parts.length;
+    els.n.textContent = String(parts.length);
+    els.summary.textContent = parts.length ? parts.join(' · ') : 'price, year, genres';
+    els.summary.classList.toggle('off', set && !state.on);
+    els.summary.title = els.summary.textContent;
+    var waiting = mineWaiting();
+    els.count.innerHTML = waiting ? 'loading your labels…' : live
+      ? '<b>' + shown + '</b> of ' + recs.length
+      : recs.length + ' record' + (recs.length === 1 ? '' : 's');
+    els.onoff.hidden = !set;
+    els.onoff.textContent = state.on ? 'On' : 'Off';
+    els.onoff.setAttribute('aria-pressed', state.on ? 'true' : 'false');
+    els.onoff.title = state.on ? 'Turn the filter off (keeps what is set)' : 'Turn the filter back on';
+    els.empty.hidden = waiting || !(live && shown === 0);
+    els.undo.hidden = !undoState;
+    renderMine();
+    renderChips();
+    renderRules();
+    renderPalette();
+    syncInputs(false);
+  }
+
+  function renderMine() {
+    // Without labels.json on the site there is nothing to be personal with.
+    els.mine.hidden = LAB === false && !state.mine;
+    els.mine.setAttribute('aria-pressed', state.mine && state.on ? 'true' : 'false');
+    var segs = els.mineSeg.querySelectorAll('button');
+    for (var s = 0; s < segs.length; s++) {
+      segs[s].setAttribute('aria-pressed', segs[s].getAttribute('data-v') === state.mine ? 'true' : 'false');
+    }
+    if (LAB === null) { els.mynote.textContent = 'Loading your labels…'; return; }
+    if (LAB === false) {
+      els.mynote.textContent = 'No label list on this site yet: it is made on your pc ' +
+        '(labeldb, see its README) and published as labels.json.';
+      return;
+    }
+    var own = 0, rel = 0;
+    for (var i = 0; i < recs.length; i++) {
+      if (!recs[i].mine) continue;
+      if (recs[i].mine.entry.t === 'c') own++; else rel++;
+    }
+    var c = LAB.count || {}, f = LAB.from || {};
+    els.mynote.innerHTML =
+      'On this page: <b>' + own + '</b> on your labels, <b>' + rel + '</b> on related ones. ' +
+      'Your labels (' + (c.collection || 0) + ') come from ' + (f.spotify_playlists || 0) +
+      ' Spotify house playlists, ' + (f.soundcloud_likes || 0) + ' SoundCloud likes and your ♥ here; ' +
+      'related (' + ((c.family || 0) + (c.related || 0)) + ') are their parent labels and sublabels, ' +
+      'and labels that share artists with them on Discogs.' +
+      (LAB.built ? ' Updated ' + esc(LAB.built) + '.' : '');
+  }
+
+  function summaryParts() {
+    var out = [];
+    if (state.mine) out.push(state.mine === 'related' ? 'my labels + related' : 'my labels');
+    var p = rangeText(state.price, money, 'priced');
+    if (p) out.push(p);
+    var y = rangeText(state.year, String, 'year known');
+    if (y) out.push(y);
+    var rules = liveRules();
+    if (rules.length) out.push(formula(rules, false));
+    return out;
+  }
+
+  function rangeText(r, fmt, knownOnly) {
+    var lo = r.min, hi = r.max, t = '';
+    if (lo != null && hi != null) t = fmt(Math.min(lo, hi)) + '–' + fmt(Math.max(lo, hi));
+    else if (lo != null) t = '≥ ' + fmt(lo);
+    else if (hi != null) t = '≤ ' + fmt(hi);
+    if (!r.unknown) t = t ? t + ' (' + knownOnly + ')' : knownOnly + ' only';
+    return t;
+  }
+
+  function formula(rules, rich) {
+    function op(word) { return rich ? ' <b>' + word + '</b> ' : ' ' + word + ' '; }
+    function name(t) { return rich ? '<i>' + esc(label(t)) + '</i>' : label(t); }
+    var text = rules.map(function (r) {
+      var names = r.tags.map(name);
+      var inner = names.join(op(r.mode === 'all' ? 'AND' : 'OR'));
+      if (names.length > 1 && (rules.length > 1 || r.mode === 'none')) inner = '(' + inner + ')';
+      return r.mode === 'none' ? (rich ? '<b>NOT</b> ' : 'NOT ') + inner : inner;
+    });
+    return text.join(op(state.genre.join === 'or' ? 'OR' : 'AND'));
+  }
+
+  function chip(attrs, text, pressed, count) {
+    return '<button type="button" class="dgf-chip" ' + attrs + ' aria-pressed="' +
+      (pressed ? 'true' : 'false') + '">' + text +
+      (count != null ? '<span class="c">' + count + '</span>' : '') + '</button>';
+  }
+
+  function renderChips() {
+    var priceBox = mount.querySelector('[data-chips="price"]');
+    var maxes = [10, 15, 20, 30, 50].filter(function (v) {
+      return !priceRange || v < priceRange.hi || v === 10;
+    });
+    priceBox.innerHTML = priceRange ? maxes.map(function (v) {
+      var n = 0;
+      for (var i = 0; i < recs.length; i++) if (recs[i].price != null && recs[i].price <= v) n++;
+      return chip('data-pmax="' + v + '"', '≤ ' + money(v),
+        state.price.min == null && state.price.max === v, n);
+    }).join('') : '';
+    var yearBox = mount.querySelector('[data-chips="year"]');
+    var recent = 0;
+    for (var i = 0; i < recs.length; i++) if (recs[i].year != null && recs[i].year >= thisYear - 1) recent++;
+    var yearChips = recent ? [chip('data-ymin="' + (thisYear - 1) + '"', (thisYear - 1) + ' or later',
+      state.year.min === thisYear - 1 && state.year.max == null, recent)] : [];
+    decades.forEach(function (d) {
+      yearChips.push(chip('data-ymin="' + d.d + '" data-ymax="' + (d.d + 9) + '"', d.d + 's',
+        state.year.min === d.d && state.year.max === d.d + 9, d.n));
+    });
+    yearBox.innerHTML = yearChips.join('');
+    [['price', unknownPrice], ['year', unknownYear]].forEach(function (u) {
+      var box = mount.querySelector('[data-unknown="' + u[0] + '"]');
+      // Without any of them on the page there is nothing to include or not.
+      box.hidden = !u[1] && state[u[0]].unknown;
+      box.querySelector('.c').textContent = '(' + u[1] + ')';
+    });
+  }
+
+  function renderRules() {
+    var rules = state.genre.rules;
+    if (!rules.length) {
+      els.rules.innerHTML = '<p class="dgf-hint">Tap a genre below to start. A rule matches ' +
+        '<i>any of</i>, <i>all of</i> or <i>none of</i> its genres; add more rules and ' +
+        'choose whether all of them must hold (AND) or one is enough (OR).</p>';
+    } else {
+      var joiner = '<div class="dgf-joiner">' + (state.genre.join === 'or' ? 'OR' : 'AND') + '</div>';
+      els.rules.innerHTML = rules.map(function (r, i) {
+        var n = 0;
+        if (r.tags.length) for (var j = 0; j < recs.length; j++) if (ruleOk(r, recs[j])) n++;
+        var tags = r.tags.map(function (t) {
+          return '<button type="button" class="dgf-tag" data-untag="' + esc(t.k) + '" title="Remove">' +
+            esc(label(t)) + '<span aria-hidden="true">×</span></button>';
+        }).join('');
+        return (i ? joiner : '') +
+          '<div class="dgf-rule ' + r.mode + (i === active ? ' on' : '') + '" data-rule="' + i + '">' +
+            '<div class="dgf-rulehead">' +
+              '<span class="dgf-seg" data-seg="mode">' + MODES.map(function (m) {
+                return '<button type="button" data-v="' + m[0] + '" aria-pressed="' +
+                  (r.mode === m[0] ? 'true' : 'false') + '">' + m[1] + '</button>';
+              }).join('') + '</span>' +
+              '<span class="dgf-rulecount">' + (r.tags.length ? n + ' on this page' : '') + '</span>' +
+              '<button type="button" class="dgf-x" data-del="1" aria-label="Remove this rule" ' +
+                'title="Remove this rule">×</button>' +
+            '</div>' +
+            '<div class="dgf-ruletags">' + (tags || '<span class="dgf-hint">' +
+              (i === active ? 'Tap genres below to add them here.' : 'Empty — tap to select it.') +
+              '</span>') + '</div>' +
+          '</div>';
+      }).join('');
+    }
+    els.join.hidden = rules.length < 2;
+    var segs = els.join.querySelectorAll('button');
+    for (var s = 0; s < segs.length; s++) {
+      segs[s].setAttribute('aria-pressed', segs[s].getAttribute('data-v') === state.genre.join ? 'true' : 'false');
+    }
+    var live = liveRules();
+    els.formula.innerHTML = live.length ? 'Shows records with ' + formula(live, true) : '';
+  }
+
+  function renderPalette() {
+    var q = norm(els.find.value);
+    var rule = state.genre.rules[active];
+    var inRule = {};
+    if (rule) rule.tags.forEach(function (t) { inRule[t.k] = true; });
+    var list = tagList.filter(function (t) { return !q || t.k.indexOf(q) !== -1; });
+    var limit = showAll || q ? list.length : 30;
+    els.palette.classList.toggle('none', !!rule && rule.mode === 'none');
+    els.palette.innerHTML = list.slice(0, limit).map(function (t) {
+      return chip('data-tag="' + esc(t.k) + '"', esc(t.label), inRule[t.k], t.n);
+    }).join('') || '<span class="dgf-hint">No genre on this page matches that.</span>';
+    els.more.hidden = q !== '' || list.length <= 30;
+    els.more.textContent = showAll ? 'Show fewer' : 'Show all ' + list.length;
+  }
+
+  // Last, once every var above has its value. Whatever happens in here,
+  // the records come back into view -- unless Personal is waiting for
+  // labels.json, in which case labelsLoaded() does that (and the timeout in
+  // FILTER_EARLY_JS, should the file never answer).
+  var started = false;
+  try {
+    if (wrap) start();
+    started = true;
+  } catch (err) {
+    if (window.console) console.error('[digest] filter:', err);
+  }
+  if (!started || !state || !mineWaiting()) root.classList.remove('dgf-wait');
+})();
+</script><script>
+(function () {
   // Substituted at render time from the ICON_* constants, so the markup
   // and the JS that swaps it can never drift out of sync.
   var ICON_PLAY = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
@@ -422,6 +1434,19 @@ footer a { color: #6ea8ff; }
   // the player then behaves exactly like the single-player one it replaced.
   var FETCH_AHEAD = !/[?&]ahead=0/.test(location.search) &&
     !(navigator.connection && navigator.connection.saveData);
+  // youtube-nocookie.com is YouTube's own privacy-enhanced embed: the same
+  // player and API, without your YouTube cookies. What that changes here is
+  // the ads. Many of these videos have one in front (label uploads and
+  // Content ID claims), and a press waits for it: without an ad blocker it
+  // plays first, invisible in the hidden player (15-25s, "Sponsored" when
+  // made visible); with uBlock Origin Lite YouTube instead holds the video
+  // at "buffering" for ~5s per blocked ad. Measured 2026-11-22 in Chrome
+  // with uBlock Origin Lite, fresh tracks to first sound: median 9.5s here
+  // with cookies against 1.3s without (15 tracks each), and 149s against
+  // 83s in total for 14 tracks loaded both ways. ?yt=www goes back to the
+  // ordinary host.
+  var YT_HOST = /[?&]yt=www/.test(location.search)
+    ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
   // Preloading everything (see "preloading everything") is for the digest
   // page, which ships the element that shows its progress. likes.html does
   // not, and keeps fetching one track ahead.
@@ -470,6 +1495,17 @@ footer a { color: #6ea8ff; }
   }
 
   function row(bar) { return bar.closest('.trow'); }
+
+  // A record the page's filter is hiding (.dg-out, set by FILTER_JS).
+  function filteredOut(bar) { return !!(bar.closest && bar.closest('.dg-out')); }
+
+  // A track nobody can press right now: dead (.errored) or filtered out.
+  // Next / previous, rolling on at the end of a track and preloading all
+  // pass these by.
+  function skipped(bar) {
+    var r = row(bar);
+    return !!(r && r.classList.contains('errored')) || filteredOut(bar);
+  }
 
   function paint(bar, fraction, curLabel, durLabel, state) {
     var fillEl = bar.querySelector('.fill');
@@ -557,6 +1593,7 @@ footer a { color: #6ea8ff; }
 
   function buildYt(host, onReady) {
     return new YT.Player(host, {
+      host: YT_HOST,
       height: '113', width: '200',
       playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, modestbranding: 1 },
       events: {
@@ -596,7 +1633,7 @@ footer a { color: #6ea8ff; }
     if (entry && ev.data === 1 && ytVideoId(ev.target) && ytVideoId(ev.target) !== entry.key) {
       return;
     }
-    if (entry && ev.data === 1) { entry.held = true; poolSettle(entry, 'loaded'); }
+    if (entry && ev.data === 1) { entry.held = true; ytPoolWorked = true; poolSettle(entry, 'loaded'); }
     if (ev.target !== ytPlayer) {
       if (entry) {
         if (ev.data === 1) { try { ev.target.pauseVideo(); } catch (err) {} }
@@ -824,12 +1861,13 @@ footer a { color: #6ea8ff; }
         pendingSeekFraction = fraction > 0.01 && start === 0 ? fraction : null;
         swapPending = false; nearEndDone = false;
         // A pooled player still on its way is used too: it has a head start.
-        // YouTube holds some videos back before it starts them -- mostly
-        // official/label uploads, 6-20s of black at state -1, measured in a
-        // bare player on this site in a signed-in Chrome with no ad blocker,
-        // and the same in any player. Loading such a track again from cold,
-        // as this briefly did, starts that wait over from zero (17-18s in
-        // the console log, against a few for the ones that kept going).
+        // YouTube holds some videos back before it starts them: the ones
+        // with an ad in front (see YT_HOST). Without an ad blocker that is
+        // the ad itself, 15-25s at state -1 in a hidden player; with uBlock
+        // Origin Lite it is ~5s at state 3 per blocked ad (5, 10, 20s).
+        // Loading such a track again from cold, as this briefly did, starts
+        // that wait over from zero (17-18s in the console log, against a
+        // few for the ones that kept going).
         var pooled = poolPlayerFor(videoId);
         var swap = !pooled && ytSpareUp && spareVideoId === videoId;
         if (swap && !spareHeld && Date.now() - spareAt > 1000) {
@@ -1053,9 +2091,17 @@ footer a { color: #6ea8ff; }
   // before. Further than that, the spare takes the row the mouse is aiming
   // at, so a press far down the page is still fetched ahead.
   //
-  // ?pool=N sets the number of players by hand; ?ahead=0 or the browser's
-  // data saver turn all of it off, back to one track ahead.
-  var POOL_PARALLEL = 3;      // YouTube players being set up at once
+  // ?pool=N sets the number of players by hand, ?parallel=N how many start
+  // at once; ?ahead=0 or the browser's data saver turn all of it off, back
+  // to one track ahead.
+  //
+  // YouTube players being set up at once. A phone keeps three. A computer
+  // (mouse or trackpad) starts six: what a player mostly waits for is the
+  // ad in front of its video (see YT_HOST), which costs no bandwidth, and
+  // three at a time took ~35s to have the 24 nearest ready on 2026-11-22.
+  var DESKTOP = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+  var parallelArg = /[?&]parallel=(\d+)/.exec(location.search);
+  var POOL_PARALLEL = parallelArg ? Math.max(1, parseInt(parallelArg[1], 10)) : (DESKTOP ? 6 : 3);
   var AUDIO_PARALLEL = 3;     // MP3s downloading at once
   // Stop holding a slot for one after this; it keeps loading and still
   // counts when it gets there. Short, because the slow ones are YouTube
@@ -1078,6 +2124,7 @@ footer a { color: #6ea8ff; }
   var ytTargets = [];         // video ids the pool should hold right now, best first
   var audioQueue = [], audioEntries = [];
   var ytBusy = 0, audioBusy = 0, ytPoolStarted = false, ytRefused = false;
+  var ytPoolWorked = false;   // a muted, preloaded player has started in this tab
   var ytWindowed = false;     // more videos on the page than POOL_MAX
   var everShown = !document.hidden, hiddenRefused = false;
 
@@ -1145,14 +2192,16 @@ footer a { color: #6ea8ff; }
         ytPool[yt] = { kind: 'yt', key: yt, state: 'queued', dur: knownDuration(allBars[i]) };
         videos++;
       } else if (!yt && src && !audioPool[src]) {
-        audioPool[src] = { kind: 'audio', key: src, state: 'queued' };
+        audioPool[src] = { kind: 'audio', key: src, state: 'queued', bars: [] };
         audioQueue.push(audioPool[src]);
         audioEntries.push(audioPool[src]);
       }
+      if (!yt && src) audioPool[src].bars.push(allBars[i]);
     }
     ytWindowed = videos > POOL_MAX;
     console.info('[digest] ' + videos + ' YouTube videos, ' + audioEntries.length + ' MP3s; ' +
-      (ytWindowed ? 'preloading the ' + POOL_MAX + ' videos nearest to you' : 'preloading all of them'));
+      (ytWindowed ? 'preloading the ' + POOL_MAX + ' videos nearest to you' : 'preloading all of them') +
+      ', ' + POOL_PARALLEL + ' at a time \u00b7 ' + YT_HOST.replace('https://', ''));
     watchScreen();
   }
 
@@ -1205,8 +2254,7 @@ footer a { color: #6ea8ff; }
       for (var i = from; count > 0 && out.length < POOL_MAX && i >= 0 && i < allBars.length; i += dir) {
         var yt = allBars[i].getAttribute('data-yt');
         if (!yt || have[yt]) continue;
-        var r = row(allBars[i]);
-        if (r && r.classList.contains('errored')) continue;
+        if (skipped(allBars[i])) continue;
         have[yt] = true; out.push(yt); count--;
       }
     }
@@ -1243,8 +2291,21 @@ footer a { color: #6ea8ff; }
         startYtPreload(entry);
       }
     }
-    while (audioBusy < AUDIO_PARALLEL && audioQueue.length) startAudioPreload(audioQueue.shift());
+    for (var q = 0; q < audioQueue.length && audioBusy < AUDIO_PARALLEL; ) {
+      if (audioShown(audioQueue[q])) startAudioPreload(audioQueue.splice(q, 1)[0]);
+      else q++;
+    }
     paintPreload();
+  }
+
+  // An MP3 that a shown record plays. One that only filtered-out records
+  // have waits in line instead, so a filtered page spends no data on clips
+  // nobody can press -- and moves up again when the filter lets it back.
+  function audioShown(entry) {
+    for (var i = 0; i < entry.bars.length; i++) {
+      if (!filteredOut(entry.bars[i])) return true;
+    }
+    return !entry.bars.length;
   }
 
   // Hand a player that holds a track nobody is near any more to `entry`.
@@ -1337,9 +2398,21 @@ footer a { color: #6ea8ff; }
   function poolBlocked(entry) {
     if (entry.state === 'loaded') return;
     if (!document.hidden) {
-      // Shown, and still refused: this browser lets no page start video by
-      // itself, muted or not. Building the rest would only cost memory.
-      ytRefused = true;
+      // Shown, and still refused. Once another muted player has started
+      // in this tab, the browser evidently allows it, and this is YouTube
+      // refusing this one video: seen right after the wait for its ad, 2
+      // of 30 fresh tracks in Chrome with uBlock Origin Lite (2026-11-22).
+      // That track loads the ordinary way when pressed and the rest keep
+      // preloading; this used to switch preloading off for the whole
+      // visit. Before any has started, this browser lets no page start
+      // video by itself, muted or not, and building the rest would only
+      // cost memory.
+      if (ytPoolWorked) {
+        console.info('[digest] YouTube would not preload video ' + entry.key +
+                     '; it loads when pressed');
+      } else {
+        ytRefused = true;
+      }
       poolSettle(entry, 'failed');
       return;
     }
@@ -1362,7 +2435,7 @@ footer a { color: #6ea8ff; }
   // tracks near you, so the pill fills up again after a jump down the page.
   function paintPreload() {
     if (!preloadEl) return;
-    var entries = audioEntries.slice();
+    var entries = audioEntries.filter(audioShown);
     for (var t = 0; t < ytTargets.length; t++) entries.push(ytPool[ytTargets[t]]);
     var total = entries.length, loaded = 0, failed = 0, waiting = 0;
     for (var i = 0; i < total; i++) {
@@ -1406,14 +2479,14 @@ footer a { color: #6ea8ff; }
   // to, lost a dead track's place and "next" went back to the top.
   // null at the ends: stop there, don't wrap. Read from the page on each
   // call, so a row marked .errored mid-session (a dead YouTube video or a
-  // 404 preview) is skipped from then on.
+  // 404 preview) is skipped from then on, and so is a record the filter
+  // at the top of the page hides (see skipped()).
   function neighbour(bar, delta) {
     var all = document.querySelectorAll('.bar');
     var idx = bar ? Array.prototype.indexOf.call(all, bar) : -1;
     var i = idx === -1 ? (delta > 0 ? 0 : all.length - 1) : idx + delta;
     for (; i >= 0 && i < all.length; i += delta) {
-      var r = row(all[i]);
-      if (!r || !r.classList.contains('errored')) return all[i];
+      if (!skipped(all[i])) return all[i];
     }
     return null;
   }
@@ -1703,6 +2776,15 @@ footer a { color: #6ea8ff; }
     paintPreload();  // 0% from the start, even in a tab that waits until shown
     pumpPreload();
   }
+
+  // The filter at the top of the page (FILTER_JS) changed which records
+  // show: move the pool, the MP3 queue and the spare on to what can be
+  // pressed now. Its first pass runs before this script, so the pool
+  // starts out right without this.
+  document.addEventListener('digest:filter', function () {
+    if (PRELOAD_ALL) pumpPreload();
+    preloadNext();
+  });
 
   // Three cases, in order: the API is already loaded (its ready callback
   // fired before this script existed, so nothing will call ours -- warm up
