@@ -1167,7 +1167,14 @@
   // viaStep: reached by next/previous or auto-advance rather than picked
   // by hand. A track like that which turns out to be dead is skipped; one
   // you picked yourself just greys out.
+  // Said whenever a track is started or picked up again: FILTER_JS stops
+  // listening for BPMs then, since that needs the tab's sound to itself.
+  function announcePlay() {
+    try { document.dispatchEvent(new CustomEvent('digest:play')); } catch (err) {}
+  }
+
   function playFrom(bar, fraction, viaStep) {
+    announcePlay();
     lastPressAt = Date.now();
     // Where a track was started, not a jump within the one playing.
     if (bar !== activeBar) rememberPress(fraction);
@@ -1198,10 +1205,10 @@
     if (!isActiveTrack) { playFrom(bar, 0); return; }
     swapPending = false;  // a pause this soon after a swap is the listener's, not a failure
     if (isAudio) {
-      if (audioEl.paused) { safePlay(); } else { audioEl.pause(); }
+      if (audioEl.paused) { announcePlay(); safePlay(); } else { audioEl.pause(); }
     } else if (ytPlayer) {
       var state = ytPlayer.getPlayerState();
-      if (state === 1) { ytPlayer.pauseVideo(); } else { ytPlayer.playVideo(); }
+      if (state === 1) { ytPlayer.pauseVideo(); } else { announcePlay(); ytPlayer.playVideo(); }
     }
   }
 
@@ -1331,6 +1338,12 @@
   // the structure or the icons change. The click/keyboard handlers above
   // are delegated on document, so rows added later still work.
   window.DigestPlayer = {
+    // Stop the track that plays, if any (FILTER_JS, before it listens for BPMs).
+    pause: function () {
+      swapPending = false;
+      if (activeEngine === 'audio') { audioEl.pause(); }
+      else if (activeEngine === 'yt' && ytPlayer) { try { ytPlayer.pauseVideo(); } catch (err) {} }
+    },
     trackRowHtml: function (t) {
       var esc = function (s) {
         return String(s == null ? '' : s)
