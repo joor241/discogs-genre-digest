@@ -600,11 +600,12 @@ ol.steps code { background: #0e0e10; padding: 1px 5px; border-radius: 4px; font-
     var pagesVal = await getVariable("PAGES_BASE_URL");
 
     genres = (genresVal || "").split(",").map(function (g) { return g.trim(); }).filter(Boolean);
-    // "all"/"*" (the convention used to mean "no filter") and an unset
-    // variable both render as nothing checked here.
-    formats = (formatsVal && !/^(all|\*)$/i.test(formatsVal.trim()))
-      ? formatsVal.split(",").map(function (f) { return f.trim().toLowerCase(); }).filter(Boolean)
-      : [];
+    // "all"/"*" (the convention used to mean "no filter") renders as nothing
+    // checked. An unset variable means the script's own default, Vinyl: it has
+    // to show as checked, or the next save would write "all" and let CDs in.
+    formats = !(formatsVal || "").trim() ? ["vinyl"]
+      : /^(all|\*)$/i.test(formatsVal.trim()) ? []
+      : formatsVal.split(",").map(function (f) { return f.trim().toLowerCase(); }).filter(Boolean);
     sellers = sellersVal ? parseSellers(sellersVal) : [];
     var overrides = parseGenresByStore(genresByStoreVal);
     sellers.forEach(function (s) { s.genres = overrides[s.username] || ""; });

@@ -1117,15 +1117,22 @@ def extract_clone_tracks(item_page_html: str, limit: int = CLONE_AUDIO_MAX_ITEMS
     return tracks
 
 
+# A shop's own words for a record: "2LP", "12inch", 7", "vinyl".
+VINYL_FORMAT_RE = re.compile(r'(?<![a-z])lps?(?![a-z])|inch|vinyl|\d\s*"')
+
+
 def classify_clone_format(format_text: str) -> list[str]:
     """Best-effort classification from the format shown in clone.nl's title
     text -- there is no structured format field in the feed. Unrecognised
     text defaults to Vinyl: clone.nl badges itself a vinyl specialist and
     every item sampled while building this was vinyl, so an unrecognised
     token here is far more likely to be a formatting variant ("2x12inch",
-    "10inch") than a genuinely different medium.
+    "10inch") than a genuinely different medium. A record that ships with
+    something extra ("2LP + Download", "LP + CD") is still vinyl.
     """
     t = format_text.lower()
+    if VINYL_FORMAT_RE.search(t):
+        return ["Vinyl"]
     if "cd" in t:
         return ["CD"]
     if any(w in t for w in ("cassette", "tape", "mc")):
@@ -1512,7 +1519,7 @@ def classify_deejay_format(medium_text: str, url_path: str) -> list[str]:
     ..._Vinyl__1239340), which was present even on the "excl"-badged items.
     """
     t = (medium_text or "").lower().strip()
-    if "inch" in t or t in ("lp", "box", "flexi", "picture disc"):
+    if VINYL_FORMAT_RE.search(t) or t in ("box", "flexi", "picture disc"):
         return ["Vinyl"]
     if t == "cd" or ("cd" in t and "inch" not in t):
         return ["CD"]
